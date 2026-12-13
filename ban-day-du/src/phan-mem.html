@@ -22535,7 +22535,7 @@ if (f.view === 'cv') {
     if (sel.c >= k.ch.length) sel.c = k.ch.length - 1; if (sel.c >= 0 && sel.b >= k.ch[sel.c].bai.length) sel.b = k.ch[sel.c].bai.length - 1;
     var tree = '<div class="dt-tree">' + k.ch.map(function (c, ci) {
       var tc = dtTestsAt(k, 'chuong', c.id);
-      return '<div class="dt-tc" data-ci="' + ci + '"><button class="dt-ti ch' + (sel.c === ci && sel.b < 0 ? ' on' : '') + '" data-act="dt-sel" data-id="' + ci + '" data-b="-1"><span class="dt-tn">' + (ci + 1) + '</span><span class="dt-tt">' + esc(c.t || 'Chương chưa đặt tên') + '</span><small>' + c.bai.length + ' bài</small></button>' +
+      return '<div class="dt-tc" data-ci="' + ci + '"><button class="dt-ti ch' + (sel.c === ci && sel.b < 0 ? ' on' : '') + '" draggable="true" data-act="dt-sel" data-id="' + ci + '" data-b="-1" title="Kéo thả để đổi thứ tự chương"><span class="dt-grip" aria-hidden="true">⋮⋮</span><span class="dt-tn">' + (ci + 1) + '</span><span class="dt-tt">' + esc(c.t || 'Chương chưa đặt tên') + '</span><small>' + c.bai.length + ' bài</small></button>' +
         c.bai.map(function (b, bi) { var tb = dtTestsAt(k, 'bai', b.id); return '<button class="dt-ti' + (sel.c === ci && sel.b === bi ? ' on' : '') + '" draggable="true" data-act="dt-sel" data-id="' + ci + '" data-b="' + bi + '" title="Kéo thả để đổi thứ tự hoặc chuyển chương"><span class="dt-grip" aria-hidden="true">⋮⋮</span>' + ic(b.loai === 'video' ? 'dt_play' : b.loai === 'link' ? 'dt_link' : 'dt_doc', 15) + '<span class="dt-tt">' + (ci + 1) + '.' + (bi + 1) + ' ' + esc(b.t || 'Bài chưa đặt tên') + '</span>' + (tb.length ? '<i class="dt-tq" title="Có bài kiểm tra sau bài này">' + ic('dt_quiz', 13) + '</i>' : '') + '</button>'; }).join('') +
         (tc.length ? '<div class="dt-ti tq">' + ic('dt_quiz', 14) + '<span class="dt-tt">' + esc(tc.map(function (t) { return t.ten; }).join(', ')) + '</span></div>' : '') +
         '<div class="dt-tadd"><button class="lnk-btn" data-act="dt-badd" data-id="' + ci + '" data-t="doc">+ Bài đọc</button><button class="lnk-btn" data-act="dt-badd" data-id="' + ci + '" data-t="link">+ Tài liệu</button><button class="lnk-btn" data-act="dt-badd" data-id="' + ci + '" data-t="video">+ Video</button></div></div>';
@@ -22555,14 +22555,14 @@ if (f.view === 'cv') {
         '<div class="field"><label>' + (b.loai === 'doc' ? 'Nội dung bài đọc' : 'Ghi chú cho người học <span class="faint">(không bắt buộc)</span>') + '</label><div class="dt-rte' + (b.loai === 'doc' ? ' big' : '') + '" data-rte="bai"></div></div>' +
         (dtTestsAt(k, 'bai', b.id).length ? '<p class="dt-help">Sau bài này có bài kiểm tra: <b>' + esc(dtTestsAt(k, 'bai', b.id).map(function (t) { return t.ten; }).join(', ')) + '</b> – sửa ở tab Bài kiểm tra.</p>' : '');
     }
-    return '<div class="dt-bg"><aside class="card card-pad dt-bgl"><h3 class="dt-sh">Nội dung khóa học</h3><p class="dt-help">Cấp 1: chương / chủ đề · Cấp 2: bài đọc, tài liệu, video. Kéo thả bài để đổi thứ tự hoặc chuyển chương.</p>' + tree + '</aside><section class="card card-pad dt-bgr">' + pane + '</section></div>';
+    return '<div class="dt-bg"><aside class="card card-pad dt-bgl"><div class="dt-shr"><h3 class="dt-sh">Nội dung khóa học</h3><span class="dt-xlsbar"><button type="button" class="btn btn-sm" data-act="dt-xls-exp" title="Xuất mục lục bài học và bài kiểm tra ra file Excel">' + ic('hn_dn', 13) + 'Xuất Excel</button><button type="button" class="btn btn-sm" data-act="dt-xls-imp" title="Nhập hàng loạt bài học và bài kiểm tra từ Excel">' + ic('hn_up', 13) + 'Nhập Excel</button></span></div><p class="dt-help">Cấp 1: chương / chủ đề · Cấp 2: bài đọc, tài liệu, video. Kéo thả chương hoặc bài để đổi thứ tự hoặc chuyển chương.</p>' + tree + '</aside><section class="card card-pad dt-bgr">' + pane + '</section></div>';
   }
   function dtMvBtns(act, i, n) { return '<button type="button" class="btn btn-sm" data-act="' + act + '" data-id="' + i + '" data-d="-1" title="Lên"' + (i ? '' : ' disabled') + '>↑</button><button type="button" class="btn btn-sm" data-act="' + act + '" data-id="' + i + '" data-d="1" title="Xuống"' + (i < n - 1 ? '' : ' disabled') + '>↓</button>'; }
   // Tab 3: Bài kiểm tra – danh sách bên trái, soạn câu hỏi bên phải; gắn sau bài / cuối chương / cuối khóa
   function dtGanOpts(k) { var o = [['khoa|', 'Cuối khóa học']]; k.ch.forEach(function (c, ci) { o.push(['chuong|' + c.id, 'Cuối chương ' + (ci + 1) + ': ' + (c.t || '')]); c.bai.forEach(function (b, bi) { o.push(['bai|' + b.id, '   Sau bài ' + (ci + 1) + '.' + (bi + 1) + ': ' + (b.t || '')]); }); }); return o; }
   function dtTabKt(ed) {
     var k = ed.k, ti = Math.min(ed.ts || 0, k.tests.length - 1), t = k.tests[ti];
-    var list = '<div class="dt-tree">' + k.tests.map(function (x, i) { return '<button class="dt-ti' + (i === ti ? ' on' : '') + '" data-act="dt-tsel" data-id="' + i + '">' + ic('dt_quiz', 15) + '<span class="dt-tt"><b>' + esc(x.ten || 'Chưa đặt tên') + '</b><small>' + esc(dtGanTxt(k, x)) + ' · ' + x.cau.length + ' câu</small></span></button>'; }).join('') +
+    var list = '<div class="dt-tree">' + k.tests.map(function (x, i) { return '<button class="dt-ti' + (i === ti ? ' on' : '') + '" draggable="true" data-act="dt-tsel" data-id="' + i + '" data-ti="' + i + '" title="Kéo thả để đổi thứ tự bài kiểm tra"><span class="dt-grip" aria-hidden="true">⋮⋮</span>' + ic('dt_quiz', 15) + '<span class="dt-tt"><b>' + esc(x.ten || 'Chưa đặt tên') + '</b><small>' + esc(dtGanTxt(k, x)) + ' · ' + x.cau.length + ' câu</small></span></button>'; }).join('') +
       '<button class="btn btn-sm dt-chadd" data-act="dt-tadd">' + ic('td_plus', 14) + 'Thêm bài kiểm tra</button></div>';
     var pane;
     if (!t) pane = '<div class="dt-empty">' + ic('dt_quiz', 36) + '<b>Khóa học chưa có bài kiểm tra</b><p>Bài kiểm tra có thể đặt sau 1 bài học, cuối chương hoặc cuối khóa. Câu hỏi gồm trắc nghiệm chọn 1, chọn nhiều và tự luận.</p><button class="btn btn-primary" data-act="dt-tadd">' + ic('td_plus', 15) + 'Thêm bài kiểm tra</button></div>';
@@ -22573,12 +22573,12 @@ if (f.view === 'cv') {
         return '<div class="dt-blk dt-q" data-qi="' + i + '"><div class="dt-bh"><span class="dt-num q">' + (i + 1) + '</span><select class="input dt-bsel" data-qf="loai">' + dtOpts(Object.keys(DT_QT).map(function (x) { return [x, DT_QT[x]]; }), q.loai) + '</select><label class="dt-pt">Điểm <input class="input num" type="number" min="0.5" step="0.5" data-qf="diem" value="' + (q.diem || 1) + '"></label><span class="dt-mv">' + dtMvBtns('dt-qmv', i, t.cau.length) + '<button type="button" class="btn btn-sm dt-ib" data-act="dt-qdel" data-id="' + i + '" title="Xóa câu hỏi">✕</button></span></div>' +
           '<textarea class="input" data-qf="hoi" rows="2" placeholder="Nội dung câu hỏi">' + esc(q.hoi || '') + '</textarea>' + pa + '</div>';
       }).join('');
-      pane = '<div class="dt-ph2"><span class="tag tag-info">Bài kiểm tra ' + (ti + 1) + ' · ' + t.cau.length + ' câu · ' + String(dtPts(t)).replace('.', ',') + ' điểm</span><span class="dt-mv"><button type="button" class="btn btn-sm btn-danger-soft" data-act="dt-tdel" data-id="' + ti + '">Xóa bài kiểm tra</button></span></div>' +
+      pane = '<div class="dt-ph2"><span class="tag tag-info">Bài kiểm tra ' + (ti + 1) + ' · ' + t.cau.length + ' câu · ' + String(dtPts(t)).replace('.', ',') + ' điểm</span><span class="dt-mv">' + dtMvBtns('dt-tmv', ti, k.tests.length) + '<button type="button" class="btn btn-sm btn-danger-soft" data-act="dt-tdel" data-id="' + ti + '">Xóa bài kiểm tra</button></span></div>' +
         '<div class="dt-2b"><div class="field"><label>Tên bài kiểm tra <i class="req">*</i></label><input class="input dt-big" data-tf="ten" value="' + esc(t.ten) + '"></div><div class="field"><label>Gắn vào</label><select class="input" data-tf="gan">' + dtOpts(dtGanOpts(k), t.gan.l + '|' + (t.gan.id || '')) + '</select></div><div class="field"><label>Thời gian làm</label><span class="dt-in"><input class="input num" type="number" min="0" data-tf="tg" value="' + (+t.tg || 0) + '"> phút</span><small class="faint">0 = không giới hạn</small></div></div>' +
         '<p class="dt-help">Điểm đạt, số lần làm, cách lấy điểm đặt chung ở tab <b>Cài đặt</b>. Trắc nghiệm phần mềm tự chấm; câu tự luận người quản lý chấm ở <b>Theo dõi học tập</b>.</p>' + cau +
         '<div class="dt-add2" style="margin-top:10px"><button class="btn btn-sm" data-act="dt-qadd" data-id="mot">+ Trắc nghiệm chọn 1</button><button class="btn btn-sm" data-act="dt-qadd" data-id="nhieu">+ Trắc nghiệm chọn nhiều</button><button class="btn btn-sm" data-act="dt-qadd" data-id="tl">+ Câu tự luận</button></div>';
     }
-    return '<div class="dt-bg"><aside class="card card-pad dt-bgl"><h3 class="dt-sh">Bài kiểm tra</h3>' + list + '</aside><section class="card card-pad dt-bgr">' + pane + '</section></div>';
+    return '<div class="dt-bg"><aside class="card card-pad dt-bgl"><div class="dt-shr"><h3 class="dt-sh">Bài kiểm tra</h3><span class="dt-xlsbar"><button type="button" class="btn btn-sm" data-act="dt-xls-exp" title="Xuất mục lục bài học và bài kiểm tra ra file Excel">' + ic('hn_dn', 13) + 'Xuất Excel</button><button type="button" class="btn btn-sm" data-act="dt-xls-imp" title="Nhập hàng loạt bài học và bài kiểm tra từ Excel">' + ic('hn_up', 13) + 'Nhập Excel</button></span></div>' + list + '</aside><section class="card card-pad dt-bgr">' + pane + '</section></div>';
   }
   // Tab 4: Cài đặt
   function dtTabCd(ed) {
@@ -22683,8 +22683,18 @@ if (f.view === 'cv') {
     var tree = $('.dt-tree'); if (!tree) return;
     var drag = null, mark = document.createElement('div'); mark.className = 'dt-dropmark';
     function dropPos(tc, y) {
-      var bs = $$('.dt-ti[data-b]:not(.ch)', tc).filter(function (el) { return !(drag && +el.getAttribute('data-id') === drag.c && +el.getAttribute('data-b') === drag.b); });
+      var bs = $$('.dt-ti[data-b]:not(.ch)', tc).filter(function (el) { return !(drag && drag.type === 'b' && +el.getAttribute('data-id') === drag.c && +el.getAttribute('data-b') === drag.b); });
       for (var i = 0; i < bs.length; i++) { var r = bs[i].getBoundingClientRect(); if (y < r.top + r.height / 2) return bs[i]; }
+      return null;
+    }
+    function dropChPos(y) {
+      var cs = $$('.dt-tc', tree).filter(function (el) { return !(drag && drag.type === 'ch' && +el.getAttribute('data-ci') === drag.c); });
+      for (var i = 0; i < cs.length; i++) { var r = cs[i].getBoundingClientRect(); if (y < r.top + r.height / 2) return cs[i]; }
+      return null;
+    }
+    function dropTestPos(y) {
+      var ts = $$('.dt-ti[data-ti]', tree).filter(function (el) { return !(drag && drag.type === 't' && +el.getAttribute('data-ti') === drag.i); });
+      for (var i = 0; i < ts.length; i++) { var r = ts[i].getBoundingClientRect(); if (y < r.top + r.height / 2) return ts[i]; }
       return null;
     }
     function placeMark(tc, bef) {
@@ -22693,18 +22703,44 @@ if (f.view === 'cv') {
     }
     tree.addEventListener('dragstart', function (e) {
       var el = e.target.closest && e.target.closest('.dt-ti[draggable="true"]'); if (!el) return;
-      drag = { c: +el.getAttribute('data-id'), b: +el.getAttribute('data-b') };
-      el.classList.add('drag');
-      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag.c + ':' + drag.b); } catch (x) { }
+      if (el.classList.contains('ch')) {
+        drag = { type: 'ch', c: +el.getAttribute('data-id') };
+        var tc = el.closest('.dt-tc'); if (tc) tc.classList.add('drag');
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ch:' + drag.c); } catch (x) { }
+      } else if (el.hasAttribute('data-ti')) {
+        drag = { type: 't', i: +el.getAttribute('data-ti') };
+        el.classList.add('drag');
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 't:' + drag.i); } catch (x) { }
+      } else {
+        drag = { type: 'b', c: +el.getAttribute('data-id'), b: +el.getAttribute('data-b') };
+        el.classList.add('drag');
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag.c + ':' + drag.b); } catch (x) { }
+      }
     });
     tree.addEventListener('dragend', function () {
-      $$('.dt-ti.drag', tree).forEach(function (x) { x.classList.remove('drag'); });
+      $$('.dt-ti.drag, .dt-tc.drag', tree).forEach(function (x) { x.classList.remove('drag'); });
       $$('.dt-tc.over', tree).forEach(function (x) { x.classList.remove('over'); });
       if (mark.parentNode) mark.remove();
       drag = null;
     });
     tree.addEventListener('dragover', function (e) {
       if (!drag) return;
+      if (drag.type === 'ch') {
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'move'; } catch (x) { }
+        var befC = dropChPos(e.clientY);
+        if (befC) tree.insertBefore(mark, befC);
+        else { var addBtn = $('.dt-chadd', tree); if (addBtn) tree.insertBefore(mark, addBtn); else tree.appendChild(mark); }
+        return;
+      }
+      if (drag.type === 't') {
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'move'; } catch (x) { }
+        var befT = dropTestPos(e.clientY);
+        if (befT) tree.insertBefore(mark, befT);
+        else { var tAdd = $('.dt-chadd', tree); if (tAdd) tree.insertBefore(mark, tAdd); else tree.appendChild(mark); }
+        return;
+      }
       var tc = e.target.closest && e.target.closest('.dt-tc'); if (!tc) return;
       e.preventDefault();
       try { e.dataTransfer.dropEffect = 'move'; } catch (x) { }
@@ -22714,15 +22750,49 @@ if (f.view === 'cv') {
     });
     tree.addEventListener('drop', function (e) {
       if (!drag) return;
-      var tc = e.target.closest && e.target.closest('.dt-tc'); if (!tc) return;
       e.preventDefault();
-      var toC = +tc.getAttribute('data-ci'), bef = dropPos(tc, e.clientY), befB = bef ? +bef.getAttribute('data-b') : -1;
-      var fromC = drag.c, fromB = drag.b;
+      var d = drag;
       drag = null;
       if (mark.parentNode) mark.remove();
       $$('.dt-tc.over', tree).forEach(function (x) { x.classList.remove('over'); });
-      dtMoveLesson(ed, fromC, fromB, toC, befB);
+      if (d.type === 'ch') {
+        var befC = dropChPos(e.clientY);
+        dtMoveChapter(ed, d.c, befC ? +befC.getAttribute('data-ci') : -1);
+        return;
+      }
+      if (d.type === 't') {
+        var befT = dropTestPos(e.clientY);
+        dtMoveTest(ed, d.i, befT ? +befT.getAttribute('data-ti') : -1);
+        return;
+      }
+      var tc = e.target.closest && e.target.closest('.dt-tc'); if (!tc) return;
+      var toC = +tc.getAttribute('data-ci'), bef = dropPos(tc, e.clientY), befB = bef ? +bef.getAttribute('data-b') : -1;
+      dtMoveLesson(ed, d.c, d.b, toC, befB);
     });
+  }
+  function dtMoveChapter(ed, fromC, befC) {
+    var k = ed.k;
+    if (!k.ch[fromC]) return;
+    if (befC === fromC || befC === fromC + 1 || (befC < 0 && fromC === k.ch.length - 1)) return;
+    var refCh = befC >= 0 ? k.ch[befC] : null;
+    var sel = ed.sel || { c: 0, b: -1 }, selCh = k.ch[sel.c] || null;
+    var item = k.ch.splice(fromC, 1)[0];
+    if (refCh) { var idx = k.ch.indexOf(refCh); k.ch.splice(idx >= 0 ? idx : k.ch.length, 0, item); }
+    else k.ch.push(item);
+    if (selCh) { var nc = k.ch.indexOf(selCh); if (nc >= 0) ed.sel = { c: nc, b: sel.b }; }
+    dtDirty(); dtRe();
+  }
+  function dtMoveTest(ed, fromI, befI) {
+    var k = ed.k;
+    if (!k.tests[fromI]) return;
+    if (befI === fromI || befI === fromI + 1 || (befI < 0 && fromI === k.tests.length - 1)) return;
+    var refT = befI >= 0 ? k.tests[befI] : null;
+    var selT = k.tests[Math.min(ed.ts || 0, k.tests.length - 1)] || null;
+    var item = k.tests.splice(fromI, 1)[0];
+    if (refT) { var idx = k.tests.indexOf(refT); k.tests.splice(idx >= 0 ? idx : k.tests.length, 0, item); }
+    else k.tests.push(item);
+    if (selT) { var ni = k.tests.indexOf(selT); if (ni >= 0) ed.ts = ni; }
+    dtDirty(); dtRe();
   }
   function dtMoveLesson(ed, fromC, fromB, toC, befB) {
     var k = ed.k;
@@ -22750,6 +22820,7 @@ if (f.view === 'cv') {
   ACTS['dt-badd'] = function (a, ci) { var k = dtEdK(), t = a.getAttribute('data-t'), c = k.ch[+ci]; c.bai.push({ id: dtId('b'), loai: t, t: t === 'video' ? 'Video' : t === 'link' ? 'Tài liệu' : 'Bài đọc ' + (c.bai.length + 1), url: '', html: '', ph: 0 }); PS.dt.ed.sel = { c: +ci, b: c.bai.length - 1 }; dtDirty(); dtRe(); setTimeout(function () { var x = $('[data-bf="t"]'); if (x) { x.focus(); x.select(); } }, 40); };
   ACTS['dt-bmv'] = function (a, i) { var s = PS.dt.ed.sel, d = +a.getAttribute('data-d'); if (dtMove(dtEdK().ch[s.c].bai, +i, d)) s.b = +i + d; dtDirty(); dtRe(); };
   ACTS['dt-bdel'] = function () { var k = dtEdK(), s = PS.dt.ed.sel, b = k.ch[s.c].bai[s.b]; confirmBox('Xóa bài "' + (b.t || '') + '"?', 'Nội dung bài này sẽ mất' + (dtTestsAt(k, 'bai', b.id).length ? '; bài kiểm tra sau bài này chuyển thành "chưa gắn".' : '.'), 'Xóa bài', function () { k.ch[s.c].bai.splice(s.b, 1); s.b = Math.min(s.b, k.ch[s.c].bai.length - 1); dtDirty(); dtRe(); }); };
+  ACTS['dt-tmv'] = function (a, i) { var d = +a.getAttribute('data-d'); if (dtMove(dtEdK().tests, +i, d)) PS.dt.ed.ts = +i + d; dtDirty(); dtRe(); };
   ACTS['dt-tsel'] = function (a, i) { PS.dt.ed.ts = +i; dtRe(); };
   ACTS['dt-tadd'] = function () { var k = dtEdK(); k.tests.push({ id: dtId('t'), ten: k.tests.some(function (t) { return t.gan.l === 'khoa'; }) ? 'Bài kiểm tra ' + (k.tests.length + 1) : 'Bài kiểm tra cuối khóa', gan: { l: 'khoa', id: '' }, tg: 0, cau: [] }); PS.dt.ed.ts = k.tests.length - 1; dtDirty(); dtRe(); };
   ACTS['dt-tdel'] = function (a, i) { var k = dtEdK(), t = k.tests[+i]; confirmBox('Xóa "' + (t.ten || 'bài kiểm tra') + '"?', t.cau.length + ' câu hỏi sẽ mất.', 'Xóa', function () { k.tests.splice(+i, 1); PS.dt.ed.ts = Math.max(0, +i - 1); dtDirty(); dtRe(); }); };
@@ -22769,6 +22840,309 @@ if (f.view === 'cv') {
   ACTS['dt-cancel'] = function () { var ed = PS.dt.ed; var leave = function () { PS.dt.ed = null; dtRteDestroy(); render(); window.scrollTo(0, 0); }; if (ed && ed.dirty) confirmBox('Bỏ các thay đổi chưa lưu?', 'Nội dung vừa soạn sẽ mất.', 'Bỏ thay đổi', leave); else leave(); };
   ACTS['dt-prev'] = function () { var k = dtEdK(); if (k) dtPlayer(k, true); };
   ACTS['dt-view'] = function (a, id) { var k = dtById(id); if (k) dtPlayer(k, true); };
+
+  /* ---------------- Xuất / Nhập Excel mục lục & nội dung ---------------- */
+  function dtHtmlMd(html) {
+    if (!html) return '';
+    var box = document.createElement('div'); box.innerHTML = html;
+    box.querySelectorAll('span[data-dtf]').forEach(function (s) { s.parentNode.replaceChild(document.createTextNode('{{' + s.getAttribute('data-dtf') + '}}'), s); });
+    function ser(node, ctx) {
+      if (node.nodeType === 3) return node.nodeValue;
+      if (node.nodeType !== 1) return '';
+      var tag = node.tagName.toLowerCase();
+      if (tag === 'script' || tag === 'style') return '';
+      if (tag === 'br') return '\n';
+      var inner = Array.prototype.map.call(node.childNodes, function (c) { return ser(c, tag === 'li' ? 'li' : ctx); }).join('');
+      if (tag === 'strong' || tag === 'b') return inner ? '**' + inner.trim() + '**' : '';
+      if (tag === 'em' || tag === 'i') return inner ? '_' + inner.trim() + '_' : '';
+      if (tag === 'a') { var h = node.getAttribute('href') || ''; return h && h !== inner.trim() ? inner + ' (' + h + ')' : inner; }
+      if (tag === 'h1' || tag === 'h2') return '# ' + inner.trim() + '\n';
+      if (tag === 'h3' || tag === 'h4') return '## ' + inner.trim() + '\n';
+      if (tag === 'ul') return Array.prototype.filter.call(node.children, function (c) { return c.tagName === 'LI'; }).map(function (li) { return '- ' + ser(li, 'li').trim(); }).join('\n') + '\n';
+      if (tag === 'ol') return Array.prototype.filter.call(node.children, function (c) { return c.tagName === 'LI'; }).map(function (li, i) { return (i + 1) + '. ' + ser(li, 'li').trim(); }).join('\n') + '\n';
+      if (tag === 'p' || tag === 'div' || tag === 'blockquote') return ctx === 'li' ? inner.trim() : (inner.trim() ? inner.trim() + '\n' : '');
+      return inner;
+    }
+    return ser(box, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function dtGanCode(k, t) {
+    if (!t || !t.gan || t.gan.l === 'khoa') return 'khoa';
+    if (t.gan.l === 'chuong') { var ci = k.ch.map(function (c) { return c.id; }).indexOf(t.gan.id); return ci >= 0 ? 'chuong:' + (ci + 1) : 'khoa'; }
+    var x = dtLessons(k).filter(function (l) { return l.b.id === t.gan.id; })[0];
+    return x ? 'bai:' + (x.ci + 1) + '.' + (x.bi + 1) : 'khoa';
+  }
+  function dtCourseSheets(k) {
+    var note = 'Khóa học: ' + (k.ten || 'Chưa đặt tên') + ' · Xuất lúc ' + nowVn();
+    var bgRows = [];
+    (k.ch || []).forEach(function (c, ci) {
+      if (!c.bai || !c.bai.length) {
+        bgRows.push([c.t || ('Chương ' + (ci + 1)), c.mo || '', '', '', '', '', '']);
+        return;
+      }
+      c.bai.forEach(function (b, bi) {
+        bgRows.push([c.t || ('Chương ' + (ci + 1)), bi === 0 ? (c.mo || '') : '', b.t || '', b.loai || 'doc', +b.ph || 0, b.url || '', dtHtmlMd(b.html || '')]);
+      });
+    });
+    var ktRows = [];
+    (k.tests || []).forEach(function (t) {
+      var gan = dtGanCode(k, t);
+      if (!t.cau || !t.cau.length) {
+        ktRows.push([t.ten || '', gan, +t.tg || 0, '', '', '', '', '', '', '', '', '', '']);
+        return;
+      }
+      t.cau.forEach(function (q) {
+        var pa = q.pa || [];
+        var ok = q.loai === 'tl' ? '' : (q.dung || []).map(function (idx) { return String.fromCharCode(65 + idx); }).join(',');
+        ktRows.push([t.ten || '', gan, +t.tg || 0, q.loai || 'mot', +q.diem || 1, q.hoi || '', pa[0] || '', pa[1] || '', pa[2] || '', pa[3] || '', pa[4] || '', ok, q.goi_y || '']);
+      });
+    });
+    return [
+      {
+        name: 'BaiGiang',
+        title: 'MỤC LỤC & NỘI DUNG BÀI GIẢNG',
+        note: note + ' · Loại bài: doc (Bài đọc), link (Tài liệu), video (Video). Nội dung hỗ trợ Markdown (#, ##, -, 1., **đậm**).',
+        cols: [{ t: 'Chương' }, { t: 'Mô tả chương' }, { t: 'Tên bài' }, { t: 'Loại bài' }, { t: 'Thời lượng (phút)' }, { t: 'Link' }, { t: 'Nội dung' }],
+        rows: bgRows
+      },
+      {
+        name: 'BaiKiemTra',
+        title: 'BÀI KIỂM TRA & CÂU HỎI',
+        note: note + ' · Gắn vào: khoa | chuong:1 | bai:1.2. Loại câu: mot (Chọn 1), nhieu (Chọn nhiều), tl (Tự luận). Đáp án đúng: A hoặc A,C.',
+        cols: [{ t: 'Tên bài kiểm tra' }, { t: 'Gắn vào' }, { t: 'Thời gian (phút)' }, { t: 'Loại câu' }, { t: 'Điểm' }, { t: 'Câu hỏi' }, { t: 'Phương án A' }, { t: 'Phương án B' }, { t: 'Phương án C' }, { t: 'Phương án D' }, { t: 'Phương án E' }, { t: 'Đáp án đúng' }, { t: 'Gợi ý đáp án' }],
+        rows: ktRows
+      }
+    ];
+  }
+  function dtTemplateSheets() {
+    var note = 'FILE MẪU NHẬP KHÓA HỌC · Xóa hoặc sửa các dòng ví dụ bên dưới rồi lưu lại (.xlsx).';
+    return [
+      {
+        name: 'BaiGiang',
+        title: 'MỤC LỤC & NỘI DUNG BÀI GIẢNG',
+        note: note + ' Loại bài: doc | link | video.',
+        cols: [{ t: 'Chương' }, { t: 'Mô tả chương' }, { t: 'Tên bài' }, { t: 'Loại bài' }, { t: 'Thời lượng (phút)' }, { t: 'Link' }, { t: 'Nội dung' }],
+        rows: [
+          ['Chương 1: Tổng quan', 'Giới thiệu mục tiêu và cách học', '1.1 Giới thiệu khóa học', 'doc', 5, '', '# Chào mừng bạn\nKhóa học giúp bạn **nắm nhanh kiến thức cốt lõi**.\n- Mục tiêu 1\n- Mục tiêu 2'],
+          ['Chương 1: Tổng quan', '', '1.2 Video mở đầu', 'video', 8, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'Ghi chú ngắn cho người học khi xem video.'],
+          ['Chương 2: Thực hành', 'Tài liệu tham khảo và bài tập', '2.1 Tài liệu hướng dẫn', 'link', 10, 'https://drive.google.com/', 'Mở tài liệu và đọc kỹ phần checklist.']
+        ]
+      },
+      {
+        name: 'BaiKiemTra',
+        title: 'BÀI KIỂM TRA & CÂU HỎI',
+        note: note + ' Gắn vào: khoa | chuong:1 | bai:1.2. Loại câu: mot | nhieu | tl.',
+        cols: [{ t: 'Tên bài kiểm tra' }, { t: 'Gắn vào' }, { t: 'Thời gian (phút)' }, { t: 'Loại câu' }, { t: 'Điểm' }, { t: 'Câu hỏi' }, { t: 'Phương án A' }, { t: 'Phương án B' }, { t: 'Phương án C' }, { t: 'Phương án D' }, { t: 'Phương án E' }, { t: 'Đáp án đúng' }, { t: 'Gợi ý đáp án' }],
+        rows: [
+          ['Kiểm tra cuối khóa', 'khoa', 15, 'mot', 1, 'Loại bài nào hỗ trợ dán link YouTube?', 'Bài đọc', 'Video', 'Tự luận', '', '', 'B', ''],
+          ['Kiểm tra cuối khóa', 'khoa', 15, 'nhieu', 2, 'Chọn các mục có trong khóa học mẫu:', 'Chương 1', 'Chương 2', 'Chương 9', '', '', 'A,B', ''],
+          ['Kiểm tra cuối khóa', 'khoa', 15, 'tl', 2, 'Nêu 1 ứng dụng thực tế bạn sẽ làm sau khóa học.', '', '', '', '', '', '', 'Gợi ý: Nêu rõ bối cảnh và kết quả mong đợi.']
+        ]
+      }
+    ];
+  }
+  function dtKeyNorm(s) { return HR.stripAcc(String(s || '')).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function dtSheetRows(wb, nameHints, kind) {
+    var sname = wb.SheetNames.filter(function (n) { var kn = dtKeyNorm(n); return nameHints.some(function (h) { return kn.indexOf(h) >= 0; }); })[0];
+    if (!sname) return null;
+    var ws = wb.Sheets[sname];
+    if (!ws || !ws['!ref']) return [];
+    var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    if (!aoa.length) return [];
+    // Tự dò dòng tiêu đề (trong 10 dòng đầu, bỏ qua dòng title/note của file xuất từ hệ thống)
+    var hi = -1;
+    for (var i = 0; i < Math.min(10, aoa.length); i++) {
+      var joined = aoa[i].map(dtKeyNorm).join('|');
+      var isBg = joined.indexOf('chuong') >= 0 && joined.indexOf('ten bai') >= 0 && joined.indexOf('cau hoi') < 0;
+      var isKt = joined.indexOf('ten bai kiem tra') >= 0 && joined.indexOf('cau hoi') >= 0;
+      if ((kind === 'bg' && isBg) || (kind === 'kt' && isKt)) { hi = i; break; }
+    }
+    if (hi < 0) return [];
+    var hdr = aoa[hi].map(dtKeyNorm);
+    var out = [];
+    for (var r = hi + 1; r < aoa.length; r++) {
+      var row = aoa[r];
+      if (!row || !row.some(function (v) { return String(v).trim() !== ''; })) continue;
+      out.push({ _row: r + 1, hdr: hdr, vals: row });
+    }
+    return out;
+  }
+  function dtColVal(rec, names) {
+    for (var i = 0; i < rec.hdr.length; i++) {
+      for (var j = 0; j < names.length; j++) {
+        if (rec.hdr[i] === names[j] || (names[j].length > 1 && rec.hdr[i].indexOf(names[j]) === 0)) return String(rec.vals[i] == null ? '' : rec.vals[i]).trim();
+      }
+    }
+    return '';
+  }
+  function dtParseXlsx(buf) {
+    var wb = XLSX.read(buf, { type: 'array' });
+    var res = { ch: [], tests: [], warns: [], hasBg: false, hasKt: false, nb: 0, nq: 0, cDoc: 0, cLink: 0, cVid: 0 };
+    var bgRows = dtSheetRows(wb, ['bai giang', 'baigiang', 'muc luc', 'bai hoc'], 'bg');
+    if (bgRows === null && wb.SheetNames.length) bgRows = dtSheetRows({ SheetNames: [wb.SheetNames[0]], Sheets: wb.Sheets }, [dtKeyNorm(wb.SheetNames[0])], 'bg');
+    if (bgRows !== null && bgRows.length) {
+      res.hasBg = true;
+      var lastCh = null;
+      bgRows.forEach(function (rec) {
+        var chT = dtColVal(rec, ['chuong', 'ten chuong', 'chu de']);
+        var chMo = dtColVal(rec, ['mo ta chuong', 'mo ta']);
+        var bT = dtColVal(rec, ['ten bai', 'bai hoc', 'tieu de']);
+        var bLoaiRaw = dtKeyNorm(dtColVal(rec, ['loai bai', 'loai']));
+        var bPh = Math.max(0, Math.round(+dtColVal(rec, ['thoi luong', 'phut']) || 0));
+        var bUrl = dtColVal(rec, ['link', 'url', 'duong dan']);
+        var bNd = dtColVal(rec, ['noi dung', 'ghi chu', 'mo ta bai']);
+        if (!chT && !bT) return;
+        var curCh = chT ? (lastCh && dtKeyNorm(lastCh.t) === dtKeyNorm(chT) ? lastCh : null) : lastCh;
+        if (!curCh) {
+          curCh = { id: dtId('c'), t: chT || 'Chương ' + (res.ch.length + 1), mo: chMo || '', bai: [] };
+          res.ch.push(curCh);
+          lastCh = curCh;
+        } else if (chMo && !curCh.mo) curCh.mo = chMo;
+        if (!bT) {
+          if (chT) return; // dòng chỉ khai báo chương rỗng
+          res.warns.push('BaiGiang dòng ' + rec._row + ': thiếu tên bài, đã bỏ qua.');
+          return;
+        }
+        var loai = (bLoaiRaw === 'video' || bLoaiRaw === 'vid') ? 'video' : (bLoaiRaw === 'link' || bLoaiRaw === 'tai lieu' || bLoaiRaw === 'tailieu' || bLoaiRaw === 'file') ? 'link' : 'doc';
+        if (loai === 'doc') res.cDoc++; else if (loai === 'link') res.cLink++; else res.cVid++;
+        curCh.bai.push({ id: dtId('b'), loai: loai, t: bT, url: bUrl, html: bNd ? dtMdHtml(bNd) : '', ph: bPh });
+        res.nb++;
+      });
+    }
+    var ktRows = dtSheetRows(wb, ['bai kiem tra', 'baikiemtra', 'kiem tra', 'quiz', 'cau hoi'], 'kt');
+    if (ktRows !== null && ktRows.length) {
+      res.hasKt = true;
+      var tMap = {};
+      ktRows.forEach(function (rec) {
+        var tName = dtColVal(rec, ['ten bai kiem tra', 'bai kiem tra', 'ten']);
+        var ganRaw = dtColVal(rec, ['gan vao', 'vi tri', 'gan']);
+        var tg = Math.max(0, Math.round(+dtColVal(rec, ['thoi gian', 'phut']) || 0));
+        var qLoaiRaw = dtKeyNorm(dtColVal(rec, ['loai cau', 'loai']));
+        var diem = Math.max(0.5, +String(dtColVal(rec, ['diem'])).replace(',', '.') || (qLoaiRaw.indexOf('tu luan') >= 0 || qLoaiRaw === 'tl' ? 2 : 1));
+        var hoi = dtColVal(rec, ['cau hoi', 'noi dung cau hoi']);
+        var goiY = dtColVal(rec, ['goi y']);
+        if (!tName) { res.warns.push('BaiKiemTra dòng ' + rec._row + ': thiếu tên bài kiểm tra, đã bỏ qua.'); return; }
+        var key = dtKeyNorm(tName);
+        if (!tMap[key]) {
+          tMap[key] = { id: dtId('t'), ten: tName, ganRaw: ganRaw, gan: { l: 'khoa', id: '' }, tg: tg, cau: [] };
+          res.tests.push(tMap[key]);
+        }
+        if (!hoi) return;
+        var qLoai = (qLoaiRaw === 'tl' || qLoaiRaw.indexOf('tu luan') >= 0) ? 'tl' : (qLoaiRaw === 'nhieu' || qLoaiRaw.indexOf('nhieu') >= 0) ? 'nhieu' : 'mot';
+        if (qLoai === 'tl') {
+          tMap[key].cau.push({ id: dtId('q'), loai: 'tl', hoi: hoi, goi_y: goiY, diem: diem });
+        } else {
+          var pa = ['a', 'b', 'c', 'd', 'e'].map(function (ch) { return dtColVal(rec, ['phuong an ' + ch, 'dap an ' + ch, ch]); });
+          while (pa.length > 2 && !pa[pa.length - 1]) pa.pop();
+          var dungRaw = dtColVal(rec, ['dap an dung', 'dung']);
+          var dung = [];
+          dungRaw.split(/[,;\s]+/).forEach(function (tok) {
+            var u = tok.trim().toUpperCase(); if (!u) return;
+            var idx = /^[A-E]$/.test(u) ? u.charCodeAt(0) - 65 : (/^[1-5]$/.test(u) ? (+u - 1) : -1);
+            if (idx >= 0 && idx < pa.length && dung.indexOf(idx) < 0) dung.push(idx);
+          });
+          dung.sort();
+          if (qLoai === 'mot' && dung.length > 1) dung = dung.slice(0, 1);
+          if (!dung.length) res.warns.push('BaiKiemTra dòng ' + rec._row + ': chưa có đáp án đúng hợp lệ (dùng A, B, C…).');
+          tMap[key].cau.push({ id: dtId('q'), loai: qLoai, hoi: hoi, pa: pa, dung: dung, diem: diem });
+        }
+        res.nq++;
+      });
+    }
+    return res;
+  }
+  function dtResolveGan(ganRaw, chList, warns, tName) {
+    var g = dtKeyNorm(ganRaw);
+    if (!g || g === 'khoa' || g === 'cuoi khoa' || g === 'cuoi khoa hoc') return { l: 'khoa', id: '' };
+    var m = /(?:chuong|ch)\s*[:.]?\s*(\d+)/.exec(g);
+    if (m && g.indexOf('bai') < 0) {
+      var ci = +m[1] - 1;
+      if (chList[ci]) return { l: 'chuong', id: chList[ci].id };
+      warns.push('Bài kiểm tra "' + tName + '": không tìm thấy chương ' + m[1] + ', tạm gắn cuối khóa.');
+      return { l: 'khoa', id: '' };
+    }
+    m = /(?:bai)?\s*(\d+)\s*[._-]\s*(\d+)/.exec(g);
+    if (m) {
+      var ci2 = +m[1] - 1, bi2 = +m[2] - 1;
+      if (chList[ci2] && chList[ci2].bai[bi2]) return { l: 'bai', id: chList[ci2].bai[bi2].id };
+      warns.push('Bài kiểm tra "' + tName + '": không tìm thấy bài ' + m[1] + '.' + m[2] + ', tạm gắn cuối khóa.');
+      return { l: 'khoa', id: '' };
+    }
+    return { l: 'khoa', id: '' };
+  }
+  function dtApplyXlsx(ed, parsed, mode) {
+    var k = ed.k, refCh = mode === 'replace' ? parsed.ch : parsed.ch.concat(k.ch);
+    if (parsed.hasBg && parsed.ch.length) {
+      if (mode === 'replace') {
+        k.ch = parsed.ch;
+        ed.sel = { c: 0, b: k.ch[0].bai.length ? 0 : -1 };
+      } else {
+        var startC = k.ch.length;
+        k.ch = k.ch.concat(parsed.ch);
+        ed.sel = { c: startC, b: k.ch[startC].bai.length ? 0 : -1 };
+      }
+      refCh = mode === 'replace' ? k.ch : parsed.ch;
+    }
+    if (parsed.hasKt && parsed.tests.length) {
+      var warns = [];
+      parsed.tests.forEach(function (t) {
+        t.gan = dtResolveGan(t.ganRaw, refCh, warns, t.ten);
+        delete t.ganRaw;
+      });
+      if (mode === 'replace') { k.tests = parsed.tests; ed.ts = 0; }
+      else { ed.ts = k.tests.length; k.tests = k.tests.concat(parsed.tests); }
+      if (warns.length) toast('Một số liên kết bài kiểm tra đã chuyển về cuối khóa', 'info', warns.slice(0, 2).join(' · '));
+    }
+    dtDirty(); dtRe();
+    toast('Đã nhập dữ liệu từ Excel', 'ok', parsed.ch.length + ' chương · ' + parsed.nb + ' bài' + (parsed.tests.length ? ' · ' + parsed.tests.length + ' bài kiểm tra' : '') + ' — nhớ bấm "Lưu khóa học".');
+  }
+  ACTS['dt-xls-exp'] = function () {
+    var k = dtEdK(); if (!k) return;
+    saveXlsx(dtCourseSheets(k), fileName('Khoa_hoc_' + (k.ten || 'bai_giang')));
+  };
+  ACTS['dt-xls-tpl'] = function () {
+    saveXlsx(dtTemplateSheets(), 'Mau_import_khoa_hoc.xlsx');
+  };
+  ACTS['dt-xls-imp'] = function () {
+    var ed = PS.dt && PS.dt.ed; if (!ed) return;
+    var parsed = null;
+    var body = '<div class="dt-xprev">' +
+      '<p class="dt-help" style="margin-top:0">Nhập hàng loạt chương, bài học (sheet <b>BaiGiang</b>) và bài kiểm tra (sheet <b>BaiKiemTra</b>, tùy chọn) từ file <b>.xlsx</b>.</p>' +
+      '<div class="dt-cvb" style="margin-bottom:10px"><button type="button" class="btn btn-sm" id="dtXlsTpl">' + ic('hn_dn', 14) + 'Tải file mẫu (.xlsx)</button><label class="btn btn-sm btn-primary">' + ic('hn_up', 14) + 'Chọn file Excel (.xlsx)<input type="file" accept=".xlsx,.xls" id="dtXlsFile" hidden></label></div>' +
+      '<div id="dtXlsInfo" class="dt-help">Chưa chọn file nào.</div>' +
+      '<div id="dtXlsMode" hidden style="margin-top:10px"><label class="radio"><input type="radio" name="dtXMode" value="append" checked> <b>Nối thêm</b> vào khóa hiện tại (an toàn, giữ nguyên bài cũ)</label><label class="radio" style="display:block;margin-top:6px"><input type="radio" name="dtXMode" value="replace"> <b>Thay thế toàn bộ</b> mục lục hiện tại (chỉ thay sheet nào có trong file)</label></div>' +
+      '</div><div class="link-row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" data-close>Đóng</button><button type="button" class="btn btn-primary" id="dtXlsOk" disabled>Nhập vào khóa học</button></div>';
+    var m = modal('Nhập bài học từ Excel', '', body, true);
+    $('#dtXlsTpl', m).addEventListener('click', function () { saveXlsx(dtTemplateSheets(), 'Mau_import_khoa_hoc.xlsx'); });
+    $('#dtXlsFile', m).addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          parsed = dtParseXlsx(new Uint8Array(rd.result));
+          var ok = parsed.ch.length > 0 || parsed.tests.length > 0;
+          var html = '<div class="msg ' + (ok ? 'ok' : 'err') + '" style="margin:0"><b>' + esc(f.name) + '</b><br>' +
+            (ok ? ('Đọc được: <b>' + parsed.ch.length + ' chương</b>, <b>' + parsed.nb + ' bài</b>' + (parsed.nb ? ' (' + parsed.cDoc + ' bài đọc, ' + parsed.cLink + ' tài liệu, ' + parsed.cVid + ' video)' : '') + (parsed.tests.length ? ', <b>' + parsed.tests.length + ' bài kiểm tra</b> (' + parsed.nq + ' câu)' : '') + '.') : 'Không tìm thấy dòng dữ liệu hợp lệ. Hãy kiểm tra đúng tên cột theo file mẫu.') + '</div>';
+          if (parsed.warns.length) html += '<ul class="dt-xwarn">' + parsed.warns.slice(0, 6).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + (parsed.warns.length > 6 ? '<li>… và ' + (parsed.warns.length - 6) + ' cảnh báo khác.</li>' : '') + '</ul>';
+          $('#dtXlsInfo', m).innerHTML = html;
+          $('#dtXlsMode', m).hidden = !ok;
+          $('#dtXlsOk', m).disabled = !ok;
+        } catch (err) {
+          parsed = null;
+          $('#dtXlsInfo', m).innerHTML = '<div class="msg err" style="margin:0">Không đọc được file Excel: ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+          $('#dtXlsMode', m).hidden = true;
+          $('#dtXlsOk', m).disabled = true;
+        }
+      };
+      rd.readAsArrayBuffer(f);
+    });
+    $('#dtXlsOk', m).addEventListener('click', function () {
+      if (!parsed) return;
+      var modeEl = $('input[name="dtXMode"]:checked', m);
+      var mode = modeEl ? modeEl.value : 'append';
+      m.close();
+      dtApplyXlsx(ed, parsed, mode);
+    });
+  };
 
   /* ---------------- Xem thử như nhân viên ---------------- */
   function dtSteps(k) {
@@ -23129,7 +23503,7 @@ if (f.view === 'cv') {
       '.dt-tabs{display:flex;gap:2px;margin-top:10px;overflow:auto}.dt-tab{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:10px 14px 11px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}.dt-tab:hover{color:var(--ink)}.dt-tab.on{color:var(--pri-ink);border-bottom-color:var(--pri)}',
       '.dt-tab .dt-tn{width:22px;height:22px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:12px}.dt-tab.on .dt-tn{background:var(--pri);color:#fff}.dt-tab em{font-style:normal;font-size:12px;background:var(--surface-2);border-radius:99px;padding:0 7px;color:var(--ink-2)}.dt-terr{font-style:normal;font-size:11px;background:var(--danger);color:#fff;border-radius:99px;padding:0 6px}',
       '.dt-ed{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}.dt-main,.dt-side2{display:flex;flex-direction:column;gap:14px}',
-      '.dt-sh{margin:0 0 10px;font-size:15px}.dt-shr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.dt-shr .dt-sh{margin:0}.dt-add2{display:flex;gap:6px;flex-wrap:wrap}',
+      '.dt-sh{margin:0 0 10px;font-size:15px}.dt-shr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.dt-shr .dt-sh{margin:0}.dt-xlsbar{display:inline-flex;gap:6px;flex-wrap:wrap}.dt-xwarn{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:#9A6200}.dt-add2{display:flex;gap:6px;flex-wrap:wrap}',
       '.dt-big{font-size:15px;font-weight:600}.dt-help{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.6}',
       '.dt-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dt-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.dt-2b{display:grid;grid-template-columns:minmax(0,1fr) 170px 140px;gap:10px}.dt-in{display:inline-flex;gap:6px;align-items:center}.dt-in .input.num{width:90px}',
       '.dt-hp{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.dt-hp .dt-in .input{width:150px}',
@@ -23139,7 +23513,7 @@ if (f.view === 'cv') {
       '.dt-emb{display:block;margin-top:4px;font-size:12px;color:var(--muted)}.dt-emb .ok,.dt-vh .ok{color:var(--ok,#2E7D32);font-weight:600}.dt-emb .down{color:var(--danger)}',
       '.dt-bg{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}.dt-bgl{position:sticky;top:132px;max-height:calc(100vh - 150px);overflow:auto}.dt-bgr{min-height:420px;display:flex;flex-direction:column;gap:10px}.dt-bgr .field{margin:0}',
       '.dt-tree{display:flex;flex-direction:column;gap:4px}.dt-tc{border:1px solid var(--line);border-radius:12px;padding:4px;display:flex;flex-direction:column;gap:2px;transition:border-color .15s,background .15s}.dt-tc.over{border-color:var(--pri);background:color-mix(in srgb,var(--pri-soft) 35%,transparent)}',
-      '.dt-ti{display:flex;gap:8px;align-items:center;text-align:left;border:0;background:none;border-radius:9px;padding:7px 8px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;width:100%}.dt-ti:hover{background:var(--surface-2)}.dt-ti.on{background:var(--pri-soft);color:var(--pri-ink);font-weight:600}.dt-ti.drag{opacity:.4}.dt-ti svg{flex:none}',
+      '.dt-ti{display:flex;gap:8px;align-items:center;text-align:left;border:0;background:none;border-radius:9px;padding:7px 8px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer;width:100%}.dt-ti:hover{background:var(--surface-2)}.dt-ti.on{background:var(--pri-soft);color:var(--pri-ink);font-weight:600}.dt-ti.drag,.dt-tc.drag{opacity:.4}.dt-ti svg{flex:none}',
       '.dt-grip{color:var(--muted);opacity:.4;font-size:12px;letter-spacing:-1px;line-height:1;flex:none;cursor:grab;user-select:none}.dt-ti:hover .dt-grip{opacity:.9}.dt-dropmark{height:3px;border-radius:2px;background:var(--pri);margin:1px 6px;pointer-events:none}',
       '.dt-ti.ch{font-weight:700;color:var(--ink)}.dt-ti.ch small{margin-left:auto;color:var(--muted);font-weight:500;font-size:11.5px;white-space:nowrap}.dt-ti .dt-tn{width:22px;height:22px;border-radius:7px;background:var(--surface-2);display:grid;place-items:center;font-size:12px;flex:none}.dt-ti.ch.on .dt-tn{background:var(--pri);color:#fff}',
       '.dt-ti:not(.ch){padding-left:10px;gap:6px}.dt-tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.dt-tt small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-tq{color:#9A6200;font-style:normal}.dt-ti.tq{color:#7A4E05;background:#FFF6E3;cursor:default;font-size:12.5px}',
