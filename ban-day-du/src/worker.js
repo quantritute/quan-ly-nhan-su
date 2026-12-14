@@ -666,7 +666,223 @@ async function bcCron(env) {
     for (const def of B.ds || []) { const ky = bcDue(def, now); if (!ky) continue; if (await db.prepare('SELECT 1 FROM bc_gui WHERE id = ? AND ky = ?').bind(def.id, ky).first()) continue;
       try { await bcSend(db, cfg, demo, origin, B, def, now, ky); } catch (e) { console.error('bc', def.id, e); } }
   }
+  await larkCron(db, cfg, demo, origin, now).catch(e => console.error('larkCron', e));
   await db.prepare('DELETE FROM bc_nd WHERE at < ?').bind(now - (demo ? 14 : 180) * 864e5).run();
+}
+const LARK_DEF = {
+  bat: false,
+  gio: '09:00',
+  pbs: ['Khổi Marketing - Alpha', 'TMĐT Alpha'],
+  mien: [],
+  tol: 0,
+  hien_co_phep: true,
+  hien_chua_cham: true,
+  hien_nghi: true,
+  gui_khi_du: true,
+  hien_chuoi: true,
+  tieu_de: '☀️ Bản tin 9h ngày {ngay} – TMĐT & MKT',
+  cau_chao: [
+    'Chào buổi sáng anh em! Cà phê đã pha, điểm danh nhẹ đầu ngày nhé.',
+    'Good morning team! Ngày mới năng lượng, xem ai mở bát sáng nay nào.',
+    'Bản tin sáng 9h xin phép lên sóng!'
+  ].join('\n'),
+  cau_muon: '• **{ten}** – muộn **{phut}p** ({gio})',
+  cau_du: [
+    '🎉 Chấn động! 100% chiến binh hôm nay có mặt đúng giờ. Trời sắp mưa hay mọi người vừa trúng số vậy?',
+    '🏆 Tuyệt đối điện ảnh! Cả team hôm nay không một bóng dáng đi muộn. Duy trì phong độ nhé cả nhà!'
+  ].join('\n'),
+  cau_cuoi: '💌 *Anh chị chú ý kỷ luật giờ giấc nhé, mãi yêu!*'
+};
+const LARK_OLD_CHAO = [
+  'Chào buổi sáng các chiến binh! Cà phê đã pha, KPI đang đợi, cùng điểm danh nhẹ đầu ngày nhé.',
+  'Good morning team! Một ngày mới tràn đầy năng lượng, xem ai là người mở bát sáng nay nào.',
+  'Bản tin sáng 9h xin phép lên sóng! Chúc cả nhà hôm nay chạy số mượt như sunsilk.'
+].join('\n');
+function larkGetCfg(cfg) {
+  let raw = {};
+  try { raw = cfg && cfg.lark_cfg ? JSON.parse(cfg.lark_cfg) : {}; } catch (e) { raw = {}; }
+  if (raw.cau_chao === LARK_OLD_CHAO) delete raw.cau_chao;
+  return {
+    ...LARK_DEF,
+    ...raw,
+    pbs: Array.isArray(raw.pbs) ? raw.pbs : LARK_DEF.pbs,
+    mien: Array.isArray(raw.mien) ? raw.mien : []
+  };
+}
+function larkPubCfg(cfg) {
+  const L = larkGetCfg(cfg);
+  const w = String(L.webhook || ''), s = String(L.secret || '');
+  return {
+    bat: !!L.bat,
+    has_webhook: !!w,
+    webhook_mask: w ? (w.length > 36 ? w.slice(0, 32) + '…' + w.slice(-6) : '••••' + w.slice(-4)) : '',
+    has_secret: !!s,
+    gio: L.gio || '09:00',
+    pbs: L.pbs,
+    mien: L.mien,
+    tol: Number(L.tol) || 0,
+    hien_co_phep: L.hien_co_phep !== false,
+    hien_chua_cham: L.hien_chua_cham !== false,
+    hien_nghi: L.hien_nghi !== false,
+    gui_khi_du: L.gui_khi_du !== false,
+    hien_chuoi: L.hien_chuoi !== false,
+    tieu_de: L.tieu_de || LARK_DEF.tieu_de,
+    cau_chao: L.cau_chao || LARK_DEF.cau_chao,
+    cau_muon: L.cau_muon || LARK_DEF.cau_muon,
+    cau_du: L.cau_du || LARK_DEF.cau_du,
+    cau_cuoi: L.cau_cuoi !== undefined ? L.cau_cuoi : LARK_DEF.cau_cuoi
+  };
+}
+async function larkSign(secret, tsSec) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(tsSec + '\n' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new Uint8Array(0));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)));
+}
+function larkPick(text, seed, vars) {
+  const lines = String(text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  let tpl = lines.length ? lines[Math.abs(seed) % lines.length] : '';
+  if (vars) {
+    Object.keys(vars).forEach(k => { tpl = tpl.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+  }
+  return tpl;
+}
+async function larkLateStreaks(db, cfg, lateStaff, tol, today) {
+  const streaks = {};
+  if (!lateStaff.length) return streaks;
+  const fromIso = addDaysIso(today, -14), toIso = addDaysIso(today, -1);
+  const from = Date.UTC(+fromIso.slice(0, 4), +fromIso.slice(5, 7) - 1, +fromIso.slice(8, 10)) - VN;
+  const to = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - VN;
+  const P = {}; (await punchesBetween(db, from, to)).filter(x => !x.huy).forEach(x => { const k = x.ma + '|' + isoVN(x.t); (P[k] = P[k] || []).push(x.t); });
+  const don = (await db.prepare("SELECT ma, tu, den FROM don WHERE den >= ? AND tu <= ? AND trang_thai = 'Đã duyệt'").bind(fromIso, toIso).all()).results;
+  const xm = (await db.prepare("SELECT ma, ngay, trang_thai FROM xin_muon WHERE ngay >= ? AND ngay <= ? AND kieu = 'muon'").bind(fromIso, toIso).all()).results;
+  for (const s of lateStaff) {
+    let streak = 1;
+    const le = new Set(((s.HS && s.HS.le) || []).map(x => x.d));
+    for (let d = toIso; d >= fromIso; d = addDaysIso(d, -1)) {
+      if (le.has(d)) continue;
+      const ca = await caNgay(db, cfg, s.HS, s.ma, d);
+      if (!ca || !ca.vao) continue;
+      const ps = (P[s.ma + '|' + d] || []).sort((a, b) => a - b);
+      const dn = don.find(x => x.ma === s.ma && x.tu <= d && d <= x.den);
+      if (dn && !ps.length) continue;
+      if (!ps.length) break;
+      const q0 = vnParts(ps[0]), first = +q0.h * 60 + +q0.mi, vi = hm2min(ca.vao), late = vi === null ? 0 : first - vi;
+      if (late <= tol) break;
+      const x = xm.find(z => z.ma === s.ma && z.ngay === d);
+      if (x && x.trang_thai === 'Đã duyệt') break;
+      streak++;
+    }
+    streaks[s.ma] = streak;
+  }
+  return streaks;
+}
+function larkBuildCard(L, C, today, origin, isTest, streaks) {
+  const ngayVn = bcVn(today);
+  const daySeed = Number(today.replace(/-/g, '')) || 1;
+  const title = larkPick(L.tieu_de || LARK_DEF.tieu_de, 0, { ngay: ngayVn }) + (isTest ? ' [Gửi thử]' : '');
+  const chao = larkPick(L.cau_chao || LARK_DEF.cau_chao, daySeed, { ngay: ngayVn });
+  const muonKhongPhep = C.muon.filter(x => x.st !== 'duyet');
+  const muonCoPhep = C.muon.filter(x => x.st === 'duyet');
+  const dungGio = Math.max(0, C.co - C.muon.length);
+  const headerColor = muonKhongPhep.length >= 3 ? 'red' : (muonKhongPhep.length > 0 || C.chua.length > 0) ? 'orange' : 'green';
+  const elements = [];
+  if (chao) elements.push({ tag: 'div', text: { tag: 'lark_md', content: chao } });
+  elements.push({
+    tag: 'div',
+    text: {
+      tag: 'lark_md',
+      content: `📊 **Tình hình điểm danh:** Có ca **${C.phai}** · Đúng giờ **${dungGio}** · Đi muộn **${C.muon.length}** · Nghỉ có đơn **${C.nghi}** · Chưa chấm **${C.chua.length}**`
+    }
+  });
+  if (C.phai === 0 && C.nghi === 0 && isTest) {
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: 'ℹ️ *Lưu ý khi gửi thử: Hôm nay chưa có ca làm việc nào được ghi nhận cho nhóm phòng ban đã chọn (hoặc là ngày nghỉ theo lịch công ty).*'} });
+  } else if (muonKhongPhep.length) {
+    const lines = muonKhongPhep.map((x, idx) => {
+      let line = larkPick(L.cau_muon || LARK_DEF.cau_muon, daySeed + idx, { ten: x.ten, pb: x.pb, phut: x.phut, gio: x.gio });
+      const st = L.hien_chuoi !== false && streaks ? (streaks[x.ma] || 1) : 1;
+      if (st === 2) line += ' · 🔥 **Cú đúp đi muộn**';
+      else if (st === 3) line += ' · 🚨 **Hattrick đi muộn**';
+      else if (st > 3) line += ` · 🚨 **Hattrick đi muộn (${st} ngày)**`;
+      return line;
+    });
+    elements.push({ tag: 'hr' });
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: `🚨 **BẢNG VÀNG "ĐÓNG HỌ" ĐI MUỘN:**\n` + lines.join('\n') } });
+  } else if (C.phai > 0) {
+    elements.push({ tag: 'hr' });
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: larkPick(L.cau_du || LARK_DEF.cau_du, daySeed, { ngay: ngayVn }) } });
+  }
+  if (L.hien_co_phep && muonCoPhep.length) {
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: `📝 **Đi muộn có phép (${muonCoPhep.length}):** ` + muonCoPhep.map(x => `**${x.ten}** (${x.phut}p)`).join(', ') } });
+  }
+  if (L.hien_chua_cham && C.chua.length) {
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: `👀 **Chưa chấm công (${C.chua.length}):** ` + C.chua.map(x => x.ten).join(', ') } });
+  }
+  if (L.hien_nghi && C.nghiL.length) {
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: `🏖️ **Nghỉ có đơn (${C.nghiL.length}):** ` + C.nghiL.map(x => `${x.ten} (${x.loai})`).join(', ') } });
+  }
+  const cuoi = String(L.cau_cuoi !== undefined ? L.cau_cuoi : LARK_DEF.cau_cuoi).trim();
+  if (cuoi) {
+    elements.push({ tag: 'div', text: { tag: 'lark_md', content: cuoi } });
+  }
+  if (origin) {
+    elements.push({
+      tag: 'action',
+      actions: [{ tag: 'button', text: { tag: 'plain_text', content: '📱 Mở app Chấm công / Giải trình' }, type: 'primary', url: origin }]
+    });
+  }
+  return { config: { wide_screen_mode: true }, header: { template: headerColor, title: { tag: 'plain_text', content: title } }, elements };
+}
+async function larkSendMorning(db, cfg, demo, origin, now, opts) {
+  const L = larkGetCfg(cfg);
+  if (!L.webhook) return { ok: false, loi: 'Chưa nhập Webhook URL của Lark Bot.' };
+  const today = isoVN(now);
+  const pbs = (L.pbs || []).map(x => String(x || '').trim()).filter(Boolean);
+  let staff = await bcStaff(db, demo, '');
+  if (pbs.length) {
+    const pbSet = new Set(pbs.map(x => x.toLowerCase()));
+    staff = staff.filter(s => pbSet.has(String(s.pb || '').trim().toLowerCase()));
+  }
+  const mienSet = new Set((L.mien || []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean));
+  if (mienSet.size) staff = staff.filter(s => !mienSet.has(String(s.ma || '').trim().toUpperCase()));
+  if (!staff.length && !opts?.isTest) return { ok: true, skip: 'no_staff' };
+  const C = await bcCham(db, cfg, staff, { tol: Number(L.tol) || 0 }, today, today, now);
+  if (C.phai === 0 && C.nghi === 0 && !opts?.isTest) return { ok: true, skip: 'off_day' };
+  const muonKhongPhep = C.muon.filter(x => x.st !== 'duyet');
+  if (!L.gui_khi_du && muonKhongPhep.length === 0 && C.chua.length === 0 && !opts?.isTest) return { ok: true, skip: 'all_on_time' };
+  let streaks = {};
+  if (L.hien_chuoi !== false && muonKhongPhep.length) {
+    const lateMas = new Set(muonKhongPhep.map(x => x.ma));
+    streaks = await larkLateStreaks(db, cfg, staff.filter(s => lateMas.has(s.ma)), Number(L.tol) || 0, today);
+  }
+  const payload = { msg_type: 'interactive', card: larkBuildCard(L, C, today, origin, !!opts?.isTest, streaks) };
+  if (L.secret) {
+    const ts = String(Math.floor(now / 1000));
+    payload.timestamp = ts;
+    payload.sign = await larkSign(L.secret, ts);
+  }
+  let res, j = {};
+  try {
+    res = await fetch(L.webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    j = await res.json().catch(() => ({}));
+  } catch (e) {
+    return { ok: false, loi: 'Không kết nối được tới Lark Webhook.' };
+  }
+  if (!res.ok || (j.code !== undefined && j.code !== 0) || (j.StatusCode !== undefined && j.StatusCode !== 0)) {
+    return { ok: false, loi: 'Lark từ chối: ' + String(j.msg || j.StatusMessage || ('HTTP ' + res.status)).slice(0, 200) };
+  }
+  return { ok: true, phai: C.phai, muon: C.muon.length, chua: C.chua.length, nghi: C.nghi };
+}
+async function larkCron(db, cfg, demo, origin, now) {
+  const L = larkGetCfg(cfg);
+  if (!L.bat || !L.webhook) return;
+  const q = vnParts(now), today = q.y + '-' + q.m + '-' + q.d, mi = +q.h * 60 + +q.mi, gi = hm2min(L.gio || '09:00');
+  if (gi === null || mi < gi || mi - gi > 180) return;
+  if (await db.prepare('SELECT 1 FROM bc_gui WHERE id = ? AND ky = ?').bind('lark_9h', today).first()) return;
+  const rs = await larkSendMorning(db, cfg, demo, origin, now, { isTest: false });
+  if (rs.ok && !rs.skip) {
+    await db.prepare('INSERT INTO bc_gui (id, ky, cty, at, n) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id, ky) DO UPDATE SET at = excluded.at, n = excluded.n').bind('lark_9h', today, cfg.ten_cty || 'Alpha Books', now, rs.phai || 0).run();
+  }
 }
 async function bcApi(r, db, cfg, body, url, req, now, demo, jc, ctyOk) {
   if (r === 'bc' && req.method === 'POST') {
@@ -2644,8 +2860,13 @@ async function api(req, env, url) {
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
       const may_chung = await sharedDevices(db);
-      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, ...pub } = cfg; pub.ket_noi = !!sync_key;
-      return json({ ok: true, demo, ngay0: d0, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_toi: req.may });
+      const { ql_pin, ql_salt, qr_secret, ql_fail, ql_lock, schema_v, sync_key, vapid_jwk, mail_key, lark_cfg, ...pub } = cfg; pub.ket_noi = !!sync_key; pub.lark = larkPubCfg(cfg);
+      const hsMap = await hsLite(db, demo);
+      const pbSet = new Set();
+      nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
+      Object.values(hsMap).forEach(h => { if (h && h.pb && String(h.pb).trim()) pbSet.add(String(h.pb).trim()); });
+      const pbs = [...pbSet].sort((a, b) => a.localeCompare(b, 'vi'));
+      return json({ ok: true, demo, ngay0: d0, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_toi: req.may });
     }
     if (r === 'nv' && req.method === 'POST') {
       const ma = String(body.ma || '').trim().toUpperCase(), ten = String(body.ten || '').trim().slice(0, 120), cty = String(body.cty || '').trim().slice(0, 100);
@@ -2692,6 +2913,41 @@ async function api(req, env, url) {
       if (Object.keys(o).length) await setCfg(db, o);
       if (body.pin_moi) await db.prepare("DELETE FROM phien WHERE vai = 'ql'").run();
       return json({ ok: true, dang_xuat: !!body.pin_moi, ma_ket_noi: maKetNoi });
+    }
+    if (r === 'lark-cfg' && req.method === 'POST') {
+      const cur = larkGetCfg(cfg);
+      const wh = String(body.webhook || '').trim();
+      if (wh && !/^https:\/\/open\.(larksuite\.com|feishu\.cn)\/open-apis\/bot\/v2\/hook\/[A-Za-z0-9_-]{8,}$/i.test(wh)) {
+        return bad('Webhook URL Lark chưa đúng định dạng (https://open.larksuite.com/open-apis/bot/v2/hook/...).');
+      }
+      const next = {
+        bat: !!body.bat,
+        webhook: wh || cur.webhook || '',
+        secret: body.xoa_secret ? '' : (String(body.secret || '').trim() || cur.secret || ''),
+        gio: /^\d{2}:\d{2}$/.test(String(body.gio || '')) ? String(body.gio) : '09:00',
+        pbs: Array.isArray(body.pbs) ? body.pbs.map(x => String(x || '').trim()).filter(Boolean).slice(0, 50) : cur.pbs,
+        mien: Array.isArray(body.mien) ? body.mien.map(x => String(x || '').trim().toUpperCase()).filter(Boolean).slice(0, 500) : cur.mien,
+        tol: Math.min(120, Math.max(0, Number(body.tol) || 0)),
+        hien_co_phep: body.hien_co_phep !== false,
+        hien_chua_cham: body.hien_chua_cham !== false,
+        hien_nghi: body.hien_nghi !== false,
+        gui_khi_du: body.gui_khi_du !== false,
+        hien_chuoi: body.hien_chuoi !== false,
+        tieu_de: String(body.tieu_de || LARK_DEF.tieu_de).slice(0, 200),
+        cau_chao: String(body.cau_chao || '').slice(0, 2000),
+        cau_muon: String(body.cau_muon || '').slice(0, 3000),
+        cau_du: String(body.cau_du || '').slice(0, 2000),
+        cau_cuoi: String(body.cau_cuoi != null ? body.cau_cuoi : LARK_DEF.cau_cuoi).slice(0, 500)
+      };
+      const origin = cfg.origin || new URL(req.url).origin;
+      await setCfg(db, { lark_cfg: JSON.stringify(next), ...(cfg.origin ? {} : { origin }) });
+      return json({ ok: true, lark: larkPubCfg({ lark_cfg: JSON.stringify(next) }) });
+    }
+    if (r === 'lark-test' && req.method === 'POST') {
+      const origin = cfg.origin || new URL(req.url).origin;
+      const rs = await larkSendMorning(db, cfg, demo, origin, now, { isTest: true });
+      if (!rs.ok) return bad(rs.loi || 'Gửi thử thất bại.', 502);
+      return json({ ok: true, ...rs });
     }
     if (r === 'cham' && req.method === 'POST') {
       if (body.huy) { await db.prepare('UPDATE cham SET huy = ?, ghi = COALESCE(ghi, \'\') || ? WHERE id = ?').bind(body.khoi_phuc ? 0 : 1, body.khoi_phuc ? '' : ' [Hủy ' + fmtShort(now) + ']', Number(body.huy)).run(); return json({ ok: true }); }
