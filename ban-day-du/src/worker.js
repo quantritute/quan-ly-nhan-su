@@ -749,6 +749,7 @@ const QR_STEP = 30e3;          // QR đổi mỗi 30 giây
 const QR_GRACE = 5e3;          // mã vừa đổi trong 5 giây vẫn nhận mã ngay trước đó (đang quét đúng lúc đổi)
 const PASS_MS = 120e3;         // quét đúng mã → được 2 phút để đăng nhập/bấm chấm (thẻ qua cửa ký số)
 const DUP_MS = 120e3;          // bấm trùng cùng loại trong 2 phút → không ghi thêm
+const CROSS_DUP_MS = 300e3;    // bấm đảo chiều (vào ↔ ra) dưới 5 phút mà chưa xác nhận → yêu cầu xác nhận
 const DEF = { che_do: 'wifi_hoac_qr', ip_gio: '72', hien_ip: '1', ten_cty: 'Alpha Books', br_ten: 'Alpha Books', br_logo: ALPHA_LOGO_URI };
 
 const SCHEMA = [
@@ -2291,6 +2292,15 @@ async function api(req, env, url) {
     }
     const last = await db.prepare('SELECT t, loai FROM cham WHERE ma = ? AND huy = 0 AND t <= ? ORDER BY t DESC LIMIT 1').bind(s.nv.ma, now).first();
     if (last && last.loai === loai && now - last.t < DUP_MS) return json({ ok: true, trung: true, t: last.t, loai, cach: qrOk ? 'qr' : 'wifi' });
+    if (last && last.loai !== loai && now - last.t < CROSS_DUP_MS && !body.xac_nhan) {
+      return json({
+        ok: false,
+        can_xac_nhan: true,
+        last_t: last.t,
+        last_loai: last.loai,
+        loi: 'Bạn vừa chấm ' + (last.loai === 'vao' ? 'vào ca' : 'ra ca') + ' lúc ' + vnHM(last.t) + '. Hãy xác nhận nếu bạn chắc chắn muốn chấm ' + (loai === 'vao' ? 'vào ca' : 'ra ca') + ' ngay lúc này.'
+      }, 409);
+    }
     const cach = wifi ? 'wifi' : 'qr';
     await db.prepare('INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, may) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(s.nv.ma, now, loai, cach, ip, wifi ? 1 : 0, shortUA(req.headers.get('user-agent')), req.may || null).run();
     await noteDevice(db, req, s.nv.ma, 'cham');
