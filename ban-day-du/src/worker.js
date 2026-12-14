@@ -121,16 +121,20 @@ async function dtLearningPaths(db, demo, pb) {
   }
   return list.filter(p => p && p.ten && Array.isArray(p.kh) && p.kh.length && (!p.pb || !p.pb.length || (pb && p.pb.includes(pb))));
 }
-async function dtOpenCatalog(db, demo) {
-  if (demo) return Object.values(DEMO_DT.kh || {}).filter(k => k && k.cd && k.cd.on).map(k => ({ ...k, cd: { ...k.cd, mo: 1 } }));
+async function dtAllCatalog(db, demo) {
+  if (demo) return Object.values(DEMO_DT.kh || {});
   try {
     const row = await db.prepare("SELECT z FROM qt_kv WHERE k = 'settings'").first();
     if (!row) return [];
     const txt = await qtKvText(db, 'settings');
     const s = JSON.parse(row.z ? await gunzipB64(txt) : txt);
-    const khList = (s && Array.isArray(s.dtKh)) ? s.dtKh : ((s && s.dt && s.dt.kh) || []);
-    return khList.filter(k => k && k.cd && k.cd.on && k.cd.mo);
+    return (s && Array.isArray(s.dtKh)) ? s.dtKh : ((s && s.dt && s.dt.kh) || []);
   } catch (e) { return []; }
+}
+async function dtOpenCatalog(db, demo) {
+  const all = await dtAllCatalog(db, demo);
+  if (demo) return all.filter(k => k && k.cd && k.cd.on).map(k => ({ ...k, cd: { ...k.cd, mo: 1 } }));
+  return all.filter(k => k && k.cd && k.cd.on && k.cd.mo);
 }
 async function dtOfMa(db, ma, demo) {
   const HS = await hoSoOf(db, ma);
@@ -140,9 +144,18 @@ async function dtOfMa(db, ma, demo) {
     const n = DEMO_DT.nv[ma];
     dt = { v: 1, f: n.f, kh: n.giao.map(g => DEMO_DT.kh[g.id] ? { ...DEMO_DT.kh[g.id], due: g.due, kq: null } : null).filter(Boolean) };
   }
+  const allKh = await dtAllCatalog(db, demo);
+  const byId = new Map(allKh.filter(Boolean).map(k => [k.id, k]));
+  if (dt && Array.isArray(dt.kh)) {
+    dt.kh = dt.kh.map(k => {
+      const latest = k && byId.get(k.id);
+      if (!latest) return k;
+      return { ...latest, due: k.due || '', kq: k.kq || null, ...(k.enrolled ? { enrolled: 1 } : {}) };
+    });
+  }
   const enrolls = (await db.prepare('SELECT kh, at FROM dt_enroll WHERE ma = ?').bind(ma).all()).results || [];
   if (enrolls.length) {
-    const cat = await dtOpenCatalog(db, demo);
+    const cat = demo ? allKh.filter(k => k && k.cd && k.cd.on).map(k => ({ ...k, cd: { ...k.cd, mo: 1 } })) : allKh.filter(k => k && k.cd && k.cd.on && k.cd.mo);
     dt = dt || { v: 1, f: {}, kh: [] };
     const seen = new Set((dt.kh || []).map(k => k.id));
     for (const en of enrolls) {
