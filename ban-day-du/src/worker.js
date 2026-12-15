@@ -1068,6 +1068,7 @@ const MIGRATE_V9 = [
 const MIGRATE_V10 = ['ALTER TABLE don ADD COLUMN buoi TEXT']; // 01/12/2026 (1.0.6): đơn nghỉ nửa ngày – buoi = 'S' (sáng) | 'C' (chiều)
 const MIGRATE_V11 = ['ALTER TABLE nv ADD COLUMN pin_cap_at INTEGER']; // 11/12/2026: thời điểm cấp mã PIN tạm (hết hạn sau 48h nếu chưa đổi)
 const MIGRATE_V12 = ['ALTER TABLE dk_ca ADD COLUMN cn TEXT', 'ALTER TABLE lich ADD COLUMN cn TEXT']; // 02/12/2026 (upstream 1.0.7): ca theo chi nhánh – đăng ký nhiều chi nhánh {ca: [cn]}, đã chỉ định {ca: cn}
+const MIGRATE_V13 = ['ALTER TABLE nv ADD COLUMN mcc TEXT']; // 15/12/2026: Mã chấm công (User ID trên máy chấm công vân tay/khuôn mặt ZKTeco)
 let schemaOk = false;
 async function ensureSchema(db) {
   if (schemaOk) return;
@@ -1101,6 +1102,10 @@ async function ensureSchema(db) {
   if ((v ? Number(v.v) : 0) < 12) {
     for (const sql of MIGRATE_V12) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '12') ON CONFLICT(k) DO UPDATE SET v = '12'").run();
+  }
+  if ((v ? Number(v.v) : 0) < 13) {
+    for (const sql of MIGRATE_V13) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '13') ON CONFLICT(k) DO UPDATE SET v = '13'").run();
   }
   schemaOk = true;
 }
@@ -1636,9 +1641,9 @@ async function api(req, env, url) {
         if (!MA_RE.test(ma) || !ten) continue;
         maSet.add(ma);
         const old = await db.prepare('SELECT ma, pin FROM nv WHERE ma = ?').bind(ma).first();
-        const cty = String(x.cty || '').slice(0, 120);
-        if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty").bind(ma, ten, x.active ? 1 : 0, now, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty)); out.them++; out.chua_pin.push(ma); }
-        else { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ? WHERE ma = ?").bind(ten, x.active ? 1 : 0, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, ma)); out.sua++; if (!old.pin) out.chua_pin.push(ma); }
+        const cty = String(x.cty || '').slice(0, 120), mcc = String(x.mcc || '').trim().slice(0, 40);
+        if (!old) { st.push(db.prepare("INSERT INTO nv (ma, ten, active, created, pb, ncc, nguon, cty, mcc) VALUES (?, ?, ?, ?, ?, ?, 'phan-mem', ?, ?) ON CONFLICT(ma) DO UPDATE SET ten = excluded.ten, active = excluded.active, pb = excluded.pb, ncc = excluded.ncc, nguon = 'phan-mem', cty = excluded.cty, mcc = excluded.mcc").bind(ma, ten, x.active ? 1 : 0, now, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, mcc)); out.them++; out.chua_pin.push(ma); }
+        else { st.push(db.prepare("UPDATE nv SET ten = ?, active = ?, pb = ?, ncc = ?, nguon = 'phan-mem', cty = ?, mcc = ? WHERE ma = ?").bind(ten, x.active ? 1 : 0, String(x.pb || '').slice(0, 120), x.ncc ? 1 : 0, cty, mcc, ma)); out.sua++; if (!old.pin) out.chua_pin.push(ma); }
         if (!x.active) st.push(db.prepare("DELETE FROM phien WHERE vai = 'nv' AND ma = ?").bind(ma));
       }
       const syncCty = String(body.cty || '').slice(0, 120);
@@ -1715,6 +1720,55 @@ async function api(req, env, url) {
       const from = Date.UTC(+tu.slice(0, 4), +tu.slice(5, 7) - 1, +tu.slice(8, 10)) - VN, to = Date.UTC(+den.slice(0, 4), +den.slice(5, 7) - 1, +den.slice(8, 10)) - VN + 864e5;
       const rows = (await punchesBetween(db, from, to)).filter(x => !x.huy).map(x => ({ id: x.id, ma: x.ma, t: x.t, loai: x.loai, cach: x.cach, ghi: x.ghi || '' }));
       return jc({ ok: true, list: rows });
+    }
+    if (r === 'cham-may' && req.method === 'POST') {
+      const list = Array.isArray(body.list) ? body.list.slice(0, 2000) : [];
+      if (!list.length) return jc({ ok: true, them: 0, trung: 0, khong_khop: [] });
+      const mayTen = String(body.may || 'ZKTeco').trim().slice(0, 80);
+      const nvs = (await db.prepare('SELECT ma, mcc FROM nv WHERE active = 1').all()).results || [];
+      const byMa = {}, byMcc = {};
+      for (const n of nvs) {
+        const maU = String(n.ma || '').trim().toUpperCase();
+        if (maU) byMa[maU] = n.ma;
+        const mc = String(n.mcc || '').trim().toUpperCase();
+        if (mc) { byMcc[mc] = n.ma; const nz = mc.replace(/^0+/, ''); if (nz && !byMcc[nz]) byMcc[nz] = n.ma; }
+      }
+      const items = [], unkSet = new Set();
+      let minT = Infinity, maxT = -Infinity;
+      for (const x of list) {
+        const t = Number(x && x.t);
+        if (!Number.isFinite(t) || t < 1577836800000 || t > now + 864e5) continue;
+        const mccRaw = String((x && (x.mcc != null ? x.mcc : x.ma)) || '').trim();
+        const maRaw = String((x && x.ma) || '').trim().toUpperCase();
+        const mccU = mccRaw.toUpperCase(), mccNz = mccU.replace(/^0+/, '');
+        const ma = (mccU && byMcc[mccU]) || (mccNz && byMcc[mccNz]) || (maRaw && byMa[maRaw]) || (mccU && byMa[mccU]) || null;
+        if (!ma) { if (mccRaw && unkSet.size < 50) unkSet.add(mccRaw); continue; }
+        const loai = x.loai === 'vao' || x.loai === 'ra' ? x.loai : 'auto';
+        items.push({ ma, t, loai, tb: String((x && x.may) || mayTen).slice(0, 80) });
+        if (t < minT) minT = t; if (t > maxT) maxT = t;
+      }
+      let them = 0, trung = 0;
+      if (items.length) {
+        items.sort((a, b) => a.t - b.t);
+        const ex = (await db.prepare('SELECT ma, t, loai FROM cham WHERE huy = 0 AND t >= ? AND t <= ? ORDER BY t').bind(minT - 864e5, maxT + 864e5).all()).results || [];
+        const byDay = {}, byMaTs = {};
+        for (const e of ex) {
+          const dk = e.ma + '|' + isoVN(e.t);
+          (byDay[dk] = byDay[dk] || []).push(e);
+          (byMaTs[e.ma] = byMaTs[e.ma] || []).push(e.t);
+        }
+        const st = [];
+        for (const it of items) {
+          const ts = byMaTs[it.ma] || (byMaTs[it.ma] = []);
+          if (ts.some(et => Math.abs(et - it.t) < 120000)) { trung++; continue; }
+          const dk = it.ma + '|' + isoVN(it.t), dl = byDay[dk] || (byDay[dk] = []);
+          const finalLoai = it.loai === 'auto' ? (dl.length === 0 ? 'vao' : 'ra') : it.loai;
+          st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, ?, 'may', ?, 0, ?, ?, 'Máy chấm công')").bind(it.ma, it.t, finalLoai, ip, it.tb, 'Đồng bộ ' + it.tb));
+          ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai }); them++;
+        }
+        for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80));
+      }
+      return jc({ ok: true, them, trung, khong_khop: [...unkSet] });
     }
     if (r === 'xoa-don' && req.method === 'POST') { // 07/12/2026 1.0.10 (góp ý người dùng): Quản trị xóa hẳn đơn – mất ở app mọi người, lưu vết ở nhật ký thao tác (qt_log)
       const so = String(body.so || '').trim().slice(0, 60); if (!so) return jc({ ok: false, loi: 'Thiếu số đơn.' }, 400);
@@ -2978,7 +3032,7 @@ async function api(req, env, url) {
       const from = Date.UTC(+th[2], +th[1] - 1, 1) - VN, to = Date.UTC(+th[2], +th[1], 1) - VN;
       const rows = await punchesBetween(db, from, to);
       const esc = v => { v = v === null || v === undefined ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-      const CACH = { wifi: 'Wi-Fi', qr: 'QR', tay: 'Nhập tay' };
+      const CACH = { wifi: 'Wi-Fi', qr: 'QR', tay: 'Nhập tay', may: 'Máy chấm công' };
       const shared = {}; (await sharedDevices(db)).forEach(d => { if (!d.bo_qua) shared[d.may] = d.nv; });
       const lines = [['Mã NV', 'Họ tên', 'Ngày', 'Giờ', 'Loại', 'Cách chấm', 'IP', 'Thiết bị', 'Mã máy', 'Cảnh báo', 'Ghi chú', 'Trạng thái'].join(',')];
       rows.forEach(x => {

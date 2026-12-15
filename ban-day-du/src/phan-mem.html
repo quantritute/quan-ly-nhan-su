@@ -14775,14 +14775,14 @@ if (f.view === 'cv') {
     });
     return o;
   }
-  var WF_CACH = { wifi: 'Wi‑Fi', qr: 'QR', tay: 'chấm bổ sung', gt: 'giải trình' };
+  var WF_CACH = { wifi: 'Wi‑Fi', qr: 'QR', tay: 'chấm bổ sung', gt: 'giải trình', may: 'máy chấm công' };
   function wfPeople(u) {
     var R = HR.isoToday(), mat = HR.maternitySet(u.data, R), s = ccOf(u), out = [];
     (u.data.NV || []).forEach(function (e) {
       var id = e['Mã NV'], ac = (u.acc || {})[id]; if (!id || (ac && ac.st === 'off')) return;
       if (typeof maDupOf === 'function' && maDupOf(u, id) && !(ac.st === 'on' && ac.pin)) return; // 17/11: mã trùng giữa các công ty – không gửi người chưa có PIN lên máy chủ (tránh ghi đè)
       var left = HR.staffState(e, R, mat) === 'left';
-      out.push({ ma: id, ten: e['Họ và tên'] || id, pb: e['Phòng ban'] || '', cty: u.name, active: !left && (ac ? ac.st === 'on' : true), ncc: (function () { var x = ccExc(s, id, e['Phòng ban'], e); return x.nc || x.ctv; })() });
+      out.push({ ma: id, ten: e['Họ và tên'] || id, pb: e['Phòng ban'] || '', cty: u.name, mcc: String(e['Mã chấm công'] || '').trim(), active: !left && (ac ? ac.st === 'on' : true), ncc: (function () { var x = ccExc(s, id, e['Phòng ban'], e); return x.nc || x.ctv; })() });
     });
     return out;
   }

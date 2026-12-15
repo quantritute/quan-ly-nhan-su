@@ -1,0 +1,17 @@
+{
+  "hrm_url": "https://ten-mien-hrm-cua-ban.workers.dev",
+  "sync_key": "QTT-NHAP-MA-KET-NOI-O-DAY",
+  "interval_seconds": 300,
+  "initial_days_back": 7,
+  "machines": [
+    {
+      "name": "ZKTeco Van phong",
+      "ip": "192.168.1.201",
+      "port": 4370,
+      "password": 0,
+      "timeout": 15,
+      "force_udp": false,
+      "auto_in_out": true
+    }
+  ]
+}

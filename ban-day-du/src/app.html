@@ -1147,7 +1147,7 @@ function fDate(t) { var q = vp(t); return q.d + '/' + q.m + '/' + q.y; }
 function fTime(t) { var q = vp(t); return q.h + ':' + q.mi; }
 function fTimeS(t) { var q = vp(t); return q.h + ':' + q.mi + ':' + q.s; }
 var THU = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-var CACH = { wifi: 'Wi-Fi', qr: 'QR', tay: 'Nhập tay', gt: 'Giải trình đã duyệt' };
+var CACH = { wifi: 'Wi-Fi', qr: 'QR', tay: 'Nhập tay', gt: 'Giải trình đã duyệt', may: 'Máy chấm công' };
 function api(path, body) {
   var o = body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
   return fetch(path, o).then(function (r) { return r.json().catch(function () { return { ok: false, loi: 'Máy chủ trả lời không đúng (mã ' + r.status + ').' }; }).then(function (j) { j._status = r.status; return j; }); })
