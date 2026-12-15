@@ -3185,7 +3185,7 @@ export default {
         const sv = '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/' }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
         const qtHtml = HRM_HTML
           .replace(/<head([^>]*)>/i, m => m + sv)
-          .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-5"></script>\n</body>\n</html>');
+          .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n</body>\n</html>');
         return withMay(new Response(qtHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
@@ -3194,7 +3194,7 @@ export default {
       const route = ROUTES[url.pathname.replace(/\/+$/, '') || '/'];
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       let html = APP_HTML.replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
-      html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-5">\n<script src="/alpha-ux.js?v=' + VER + '-5"></script>\n</head>');
+      html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-6">\n<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n</head>');
       if (!isDemo(env, url)) { const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (nm) html = html.replace('<title>Chấm công</title>', '<title>' + htmlEsc(nm) + '</title>').replace('content="Chấm công">', 'content="' + htmlEsc(nm.slice(0, 24)) + '">'); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có
       if (isDemo(env, url) && (route === 'ql' || route === 'nv')) {

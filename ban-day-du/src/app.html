@@ -3935,78 +3935,63 @@ function qlRender(msg) {
   var warnCnt = mc.length + d.tu_choi.length;
   var TAB_TITLE = {
     ngay: 'Chấm công hôm nay',
-    cb: 'Cảnh báo & Từ chối',
     tb: 'Phương thức & Thiết bị',
     nv: 'Nhân viên & Mã máy',
+    cb: 'Cảnh báo & Từ chối',
     cd: 'Cài đặt & Tích hợp'
   };
   if (!QL.tab0) { QL.tab0 = 1; QL.tab = 'ngay'; }
   DEMO = !!d.demo;
   var br = window.QTT_BR || {};
-  function sbItem(id, label, ico, cnt, isWarn) {
-    return '<button type="button" class="ql-sb-item' + (QL.tab === id ? ' on' : '') + (isWarn ? ' warn' : '') + '" data-t="' + id + '">' +
-      qlIco(ico, 17) + '<span>' + esc(label) + '</span>' + (cnt ? '<span class="ql-sb-cnt">' + cnt + '</span>' : '') + '</button>';
+  function navItem(id, label, ico, cnt, isWarn) {
+    return '<button type="button" class="ql-nav-item' + (QL.tab === id ? ' on' : '') + (isWarn ? ' warn' : '') + '" data-t="' + id + '">' +
+      qlIco(ico, 16) + '<span>' + esc(label) + '</span>' + (cnt ? '<span class="ql-nav-cnt">' + cnt + '</span>' : '') + '</button>';
   }
-  var sidebar = '<aside class="ql-sb" id="ql-sb">' +
-    '<div class="ql-sb-brand">' +
-      '<div class="ql-sb-logo"><img src="' + esc(br.logo || '/icon.svg') + '" alt="Alpha Books"></div>' +
-      '<div><div class="ql-sb-title">' + esc(d.cfg.ten_cty || br.name || 'Alpha Books') + '</div><div class="ql-sb-sub">Quản lý Chấm công</div></div>' +
+  var header = '<header class="ql-hdr"><div class="ql-hdr-in">' +
+    '<div class="ql-brand">' +
+      '<div class="ql-brand-logo"><img src="' + esc(br.logo || '/icon.svg') + '" alt="Alpha Books"></div>' +
+      '<div><div class="ql-brand-title">' + esc(d.cfg.ten_cty || br.name || 'Alpha Books') + '</div><div class="ql-brand-sub">Quản lý Chấm công</div></div>' +
     '</div>' +
-    '<nav class="ql-sb-nav" aria-label="Điều hướng Quản lý">' +
-      '<div class="ql-sb-grp">Vận hành hằng ngày</div>' +
-      sbItem('ngay', 'Chấm công hôm nay', 'ngay', 0, false) +
-      sbItem('cb', 'Cảnh báo & Từ chối', 'cb', warnCnt, mc.length > 0) +
-      '<div class="ql-sb-grp">Thiết bị & Nhân sự</div>' +
-      sbItem('tb', 'Phương thức & Thiết bị', 'tb', 0, false) +
-      sbItem('nv', 'Nhân viên & Mã máy', 'nv', d.nv.length, false) +
-      '<div class="ql-sb-grp">Hệ thống</div>' +
-      sbItem('cd', 'Cài đặt & Tích hợp', 'cd', 0, false) +
+    '<nav class="ql-nav" aria-label="Điều hướng Quản lý">' +
+      navItem('ngay', 'Chấm công hôm nay', 'ngay', 0, false) +
+      navItem('tb', 'Phương thức & Thiết bị', 'tb', 0, false) +
+      navItem('nv', 'Nhân viên & Mã máy', 'nv', d.nv.length, false) +
+      navItem('cb', 'Cảnh báo & Từ chối', 'cb', warnCnt, mc.length > 0) +
+      navItem('cd', 'Cài đặt & Tích hợp', 'cd', 0, false) +
     '</nav>' +
-    '<div class="ql-sb-foot">' +
-      (!DEMO ? '<a class="ql-sb-item" href="/quan-tri">' + qlIco('ext', 16) + '<span>Trang Quản trị HRM</span></a>' : '') +
-      '<a class="ql-sb-item" href="/tram">' + qlIco('qr', 16) + '<span>Trạm QR chấm công</span></a>' +
-      (DEMO ? '' : '<button type="button" class="ql-sb-item" id="lo">' + qlIco('out', 16) + '<span>Đăng xuất</span></button>') +
+    '<div class="ql-hdr-act">' +
+      (!DEMO ? '<a class="ql-hbtn" href="/quan-tri">' + qlIco('ext', 14) + '<span>Trang Quản trị</span></a>' : '') +
+      '<a class="ql-hbtn" href="/tram">' + qlIco('qr', 14) + '<span>Trạm QR</span></a>' +
+      (DEMO ? '' : '<button type="button" class="ql-hbtn" id="lo">' + qlIco('out', 14) + '<span>Đăng xuất</span></button>') +
     '</div>' +
-  '</aside>';
+  '</div></header>';
+  var subbar = '<div class="ql-subbar"><div class="ql-subbar-in">' +
+    '<div class="ql-crumb"><span>Quản lý chấm công</span><span class="faint">/</span><b>' + esc(TAB_TITLE[QL.tab] || '') + '</b></div>' +
+    '<span class="ql-chip ' + (d.wifi ? 'ok' : 'no') + '" title="IP máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '"><span class="dot"></span>' + (d.wifi ? 'Mạng văn phòng' : 'Ngoài mạng VP') + ' · ' + esc(d.ip) + '</span>' +
+  '</div></div>';
   var hasAnyDevice = d.ip_vp.some(function (r) { return r.hieu_luc; }) || (d.may_cham && d.may_cham.length > 0);
   var setupBanner = (!hasAnyDevice && QL.tab === 'ngay')
     ? '<div class="alert" style="background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border)"><span><b>Chưa có IP Wi‑Fi hoặc Máy chấm công:</b> Hãy thiết lập mạng Wi‑Fi văn phòng hoặc kết nối máy chấm công để nhân viên bắt đầu chấm công.</span><button class="btn sm pri" id="go-tb">Thiết lập ngay</button></div>'
     : '';
-  var topbar = '<header class="ql-topbar">' +
-    '<button type="button" class="ql-mbtn" id="ql-mbtn" aria-label="Mở menu">' + qlIco('menu', 18) + '</button>' +
-    '<div class="ql-crumb"><span>Quản lý chấm công</span><span class="faint">/</span><b>' + esc(TAB_TITLE[QL.tab] || '') + '</b></div>' +
-    '<div class="ql-top-right">' +
-      '<span class="ql-chip ' + (d.wifi ? 'ok' : 'no') + '" title="IP máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '"><span class="dot"></span>' + (d.wifi ? 'Mạng văn phòng' : 'Ngoài mạng VP') + ' · ' + esc(d.ip) + '</span>' +
-      (!DEMO ? '<a class="ql-chip" href="/quan-tri">Trang Quản trị</a>' : '') +
-      '<a class="ql-chip" href="/tram">Trạm QR</a>' +
-    '</div>' +
-  '</header>';
-  var h = '<div class="ql-shell">' +
-    '<div class="ql-backdrop" id="ql-bd"></div>' +
-    sidebar +
-    '<div class="ql-main">' +
-      topbar +
-      '<div class="ql-container">' +
-        demoBar('ql') +
-        guide('ql', 'Trang quản lý – dành cho kế toán, nhân sự', 'Theo dõi lượt chấm hằng ngày qua <b>Wi‑Fi</b>, <b>Quét mã QR</b> và <b>Máy chấm công (vân tay/khuôn mặt)</b>; quản lý thiết bị, mã chấm công nhân viên và xuất bảng công CSV.',
-          ['Vào mục <b>Phương thức & Thiết bị</b> để khai báo IP Wi‑Fi văn phòng, mở Trạm QR hoặc kiểm tra đồng bộ Máy chấm công ZKTeco.',
-           'Mở <a href="/">Trang nhân viên</a> (hoặc chấm trên máy chấm công) để kiểm tra lượt chấm tự động đồng bộ về mục <b>Chấm công hôm nay</b>.',
-           'Kiểm tra mục <b>Cảnh báo & Từ chối</b> khi có lượt bị chặn hoặc mã từ máy chấm công chưa khớp Mã NV / Mã chấm công (MCC).']) +
-        setupBanner +
-        (mc.length && QL.tab !== 'cb' ? '<div class="alert"><b>Cảnh báo chấm hộ:</b> ' + mc.length + ' điện thoại đã dùng cho từ 2 nhân viên trở lên. <button class="btn sm" id="go-mc">Xem chi tiết</button></div>' : '') +
-        qlCtyBar() +
-        '<div id="qmsg">' + (msg || '') + '</div>' +
-        '<div id="body"></div>' +
-        foot() +
-      '</div>' +
-    '</div>' +
+  var h = '<div class="ql-page">' +
+    header +
+    subbar +
+    '<main class="ql-container">' +
+      demoBar('ql') +
+      guide('ql', 'Trang quản lý – dành cho kế toán, nhân sự', 'Theo dõi lượt chấm hằng ngày qua <b>Wi‑Fi</b>, <b>Quét mã QR</b> và <b>Máy chấm công (vân tay/khuôn mặt)</b>; quản lý thiết bị, mã chấm công nhân viên và xuất bảng công CSV.',
+        ['Vào mục <b>Phương thức & Thiết bị</b> để khai báo IP Wi‑Fi văn phòng, mở Trạm QR hoặc kiểm tra đồng bộ Máy chấm công ZKTeco.',
+         'Mở <a href="/">Trang nhân viên</a> (hoặc chấm trên máy chấm công) để kiểm tra lượt chấm tự động đồng bộ về mục <b>Chấm công hôm nay</b>.',
+         'Kiểm tra mục <b>Cảnh báo & Từ chối</b> khi có lượt bị chặn hoặc mã từ máy chấm công chưa khớp Mã NV / Mã chấm công (MCC).']) +
+      setupBanner +
+      (mc.length && QL.tab !== 'cb' ? '<div class="alert"><b>Cảnh báo chấm hộ:</b> ' + mc.length + ' điện thoại đã dùng cho từ 2 nhân viên trở lên. <button class="btn sm" id="go-mc">Xem chi tiết</button></div>' : '') +
+      qlCtyBar() +
+      '<div id="qmsg">' + (msg || '') + '</div>' +
+      '<div id="body"></div>' +
+      foot() +
+    '</main>' +
   '</div>';
   app.innerHTML = h;
-  var sb = $('#ql-sb'), bd = $('#ql-bd');
-  function closeSb() { if (sb) sb.classList.remove('open'); if (bd) bd.classList.remove('open'); }
-  if ($('#ql-mbtn')) $('#ql-mbtn').onclick = function () { if (sb) sb.classList.toggle('open'); if (bd) bd.classList.toggle('open'); };
-  if (bd) bd.onclick = closeSb;
-  app.querySelectorAll('.ql-sb-item[data-t]').forEach(function (b) { b.onclick = function () { QL.tab = b.getAttribute('data-t'); closeSb(); qlRender(); }; });
+  app.querySelectorAll('.ql-nav-item[data-t]').forEach(function (b) { b.onclick = function () { QL.tab = b.getAttribute('data-t'); qlRender(); }; });
   if ($('#q-cty')) $('#q-cty').onchange = function () { QL.cty = this.value; qlRender(); };
   guideBind();
   if ($('#lo')) $('#lo').onclick = function () { api('/api/dang-xuat', { vai: 'ql' }).then(qlLogin); };
