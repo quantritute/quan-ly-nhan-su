@@ -5,7 +5,7 @@ python -m pip install --upgrade pyzk pyinstaller
 if errorlevel 1 goto :err
 
 echo Dang dong goi AlphaBooks-ZKTeco-Bridge.exe...
-python -m PyInstaller --onefile --name AlphaBooks-ZKTeco-Bridge zk_bridge.py
+python -m PyInstaller --onefile --noconsole --name AlphaBooks-ZKTeco-Bridge zk_bridge.py
 if errorlevel 1 goto :err
 
 copy /Y config.example.json dist\config.json >nul

@@ -192,7 +192,7 @@ def main() -> int:
         cfg = ensure_config(cfg_path)
     except Exception as e:
         log(str(e), log_path)
-        if not args.loop:
+        if not args.loop and sys.stdin and sys.stdin.isatty():
             input("Nhan Enter de dong...")
         return 1
 

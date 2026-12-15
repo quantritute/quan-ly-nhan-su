@@ -257,6 +257,7 @@ function xmCfgOf(HS, demo) {
 function isoDowW(iso) { return new Date(iso + 'T00:00:00Z').getUTCDay(); }
 function addDaysIso(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 // giờ vào – ra của ca ngày đó: lịch xếp ca (khối sản xuất) → ca theo thứ → ca phòng ban
+function isoMonW(iso) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.getTime(); }
 async function caNgay(db, cfg, HS, ma, ngay) {
   const LC = lichCfg(cfg);
   if (LC && (LC.sx || []).includes(ma)) {
@@ -266,6 +267,7 @@ async function caNgay(db, cfg, HS, ma, ngay) {
   }
   const L = HS && HS.lich, ca = L && L.ca; if (!ca || !ca.vao) return null;
   const dw = isoDowW(ngay); if (Array.isArray(L.tuan) && L.tuan.length && !L.tuan.includes(dw)) return null;
+  if (Array.isArray(L.ct) && L.ct.includes(dw) && L.moc) { const w = Math.round((isoMonW(ngay) - isoMonW(L.moc)) / 604800000); if (((w % 2) + 2) % 2 !== 0) return null; }
   const ng = ca.ngay && ca.ngay[dw], som = +ca.som && (!Array.isArray(ca.som_ngay) || !ca.som_ngay.length || ca.som_ngay.includes(dw)) ? +ca.som : 0;
   return { vao: ng ? ng.vao : ca.vao, ra: ng ? ng.ra : ca.ra, som };
 }
@@ -3102,6 +3104,17 @@ async function api(req, env, url) {
       return json({ ok: true });
     }
     if (r === 'tu-choi-xoa' && req.method === 'POST') {
+      if (Array.isArray(body.ids)) {
+        const ids = [...new Set(body.ids.map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 500);
+        if (!ids.length) return bad('Chưa chọn dòng nhật ký nào để xóa.');
+        let daXoa = 0;
+        for (let i = 0; i < ids.length; i += 80) {
+          const ch = ids.slice(i, i + 80);
+          const res = await db.prepare('DELETE FROM tu_choi WHERE id IN (' + ch.map(() => '?').join(',') + ')').bind(...ch).run();
+          daXoa += (res.meta && res.meta.changes) || 0;
+        }
+        return json({ ok: true, da_xoa: daXoa });
+      }
       const loai = String(body.loai || '');
       const condLoai = loai === 'may'
         ? "ly_do LIKE 'Máy chấm công:%'"
@@ -3112,16 +3125,23 @@ async function api(req, env, url) {
             : '1=1';
       let sql = 'DELETE FROM tu_choi WHERE ' + condLoai;
       const binds = [];
+      const parseDay = s => {
+        s = String(s || '').trim();
+        let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) - VN;
+        m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]) - VN;
+        return null;
+      };
       if (body.cu_hon_ngay !== undefined) {
         const days = Math.max(1, Math.min(365, Number(body.cu_hon_ngay) || 30));
         sql += ' AND t < ?';
         binds.push(now - days * 864e5);
       } else {
-        const m1 = String(body.tu || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-        const m2 = String(body.den || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-        if (!m1 && !m2) return bad('Nhập Từ ngày hoặc Đến ngày (dd/mm/yyyy).');
-        if (m1) { sql += ' AND t >= ?'; binds.push(Date.UTC(+m1[3], +m1[2] - 1, +m1[1]) - VN); }
-        if (m2) { sql += ' AND t < ?'; binds.push(Date.UTC(+m2[3], +m2[2] - 1, +m2[1] + 1) - VN); }
+        const t1 = parseDay(body.tu), t2 = parseDay(body.den);
+        if (t1 === null && t2 === null) return bad('Chọn Từ ngày hoặc Đến ngày.');
+        if (t1 !== null) { sql += ' AND t >= ?'; binds.push(t1); }
+        if (t2 !== null) { sql += ' AND t < ?'; binds.push(t2 + 864e5); }
       }
       const res = await db.prepare(sql).bind(...binds).run();
       return json({ ok: true, da_xoa: (res.meta && res.meta.changes) || 0 });
