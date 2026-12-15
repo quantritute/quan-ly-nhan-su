@@ -681,6 +681,9 @@ async function bcCron(env) {
   }
   await larkCron(db, cfg, demo, origin, now).catch(e => console.error('larkCron', e));
   await db.prepare('DELETE FROM bc_nd WHERE at < ?').bind(now - (demo ? 14 : 180) * 864e5).run();
+  const tcDays = Number(cfg.tu_choi_giu_ngay);
+  const tcKeep = Number.isFinite(tcDays) && tcDays >= 0 ? tcDays : 60;
+  if (tcKeep > 0) await db.prepare('DELETE FROM tu_choi WHERE t < ?').bind(now - (demo ? 14 : tcKeep) * 864e5).run();
 }
 const LARK_DEF = {
   bat: false,
@@ -767,7 +770,7 @@ async function larkLateStreaks(db, cfg, lateStaff, tol, today) {
   const from = Date.UTC(+fromIso.slice(0, 4), +fromIso.slice(5, 7) - 1, +fromIso.slice(8, 10)) - VN;
   const to = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - VN;
   const P = {}; (await punchesBetween(db, from, to)).filter(x => !x.huy).forEach(x => { const k = x.ma + '|' + isoVN(x.t); (P[k] = P[k] || []).push(x.t); });
-  const don = (await db.prepare("SELECT ma, tu, den FROM don WHERE den >= ? AND tu <= ? AND trang_thai = 'Đã duyệt'").bind(fromIso, toIso).all()).results;
+  const don = (await db.prepare("SELECT ma, tu, den, buoi FROM don WHERE den >= ? AND tu <= ? AND trang_thai = 'Đã duyệt'").bind(fromIso, toIso).all()).results;
   const xm = (await db.prepare("SELECT ma, ngay, trang_thai FROM xin_muon WHERE ngay >= ? AND ngay <= ? AND kieu = 'muon'").bind(fromIso, toIso).all()).results;
   for (const s of lateStaff) {
     let streak = 1;
@@ -778,10 +781,10 @@ async function larkLateStreaks(db, cfg, lateStaff, tol, today) {
       if (!ca || !ca.vao) continue;
       const ps = (P[s.ma + '|' + d] || []).sort((a, b) => a - b);
       const dn = don.find(x => x.ma === s.ma && x.tu <= d && d <= x.den);
-      if (dn && !ps.length) continue;
+      if (dn && (dn.buoi === 'S' || !ps.length)) continue;
       if (!ps.length) break;
       const q0 = vnParts(ps[0]), first = +q0.h * 60 + +q0.mi, vi = hm2min(ca.vao), late = vi === null ? 0 : first - vi;
-      if (late <= tol) break;
+      if (late <= tol || late > 180) break;
       const x = xm.find(z => z.ma === s.ma && z.ngay === d);
       if (x && x.trang_thai === 'Đã duyệt') break;
       streak++;
@@ -814,9 +817,9 @@ function larkBuildCard(L, C, today, origin, isTest, streaks) {
     const lines = muonKhongPhep.map((x, idx) => {
       let line = larkPick(L.cau_muon || LARK_DEF.cau_muon, daySeed + idx, { ten: x.ten, pb: x.pb, phut: x.phut, gio: x.gio });
       const st = L.hien_chuoi !== false && streaks ? (streaks[x.ma] || 1) : 1;
-      if (st === 2) line += ' · 🔥 **Cú đúp đi muộn**';
-      else if (st === 3) line += ' · 🚨 **Hattrick đi muộn**';
-      else if (st > 3) line += ` · 🚨 **Hattrick đi muộn (${st} ngày)**`;
+      if (st === 2) line += ' · 🔥 **Cú đúp đi muộn (2 ngày)**';
+      else if (st === 3) line += ' · 🚨 **Hattrick đi muộn (3 ngày)**';
+      else if (st > 3) line += ` · 🚨 **Chuỗi ${st} ngày đi muộn liên tiếp**`;
       return line;
     });
     elements.push({ tag: 'hr' });
@@ -1725,27 +1728,68 @@ async function api(req, env, url) {
       const list = Array.isArray(body.list) ? body.list.slice(0, 2000) : [];
       if (!list.length) return jc({ ok: true, them: 0, trung: 0, khong_khop: [] });
       const mayTen = String(body.may || 'ZKTeco').trim().slice(0, 80);
-      const nvs = (await db.prepare('SELECT ma, mcc FROM nv WHERE active = 1').all()).results || [];
-      const byMa = {}, byMcc = {};
+      const nvs = (await db.prepare('SELECT ma, ten, active, mcc FROM nv').all()).results || [];
+      const byMa = {}, byMaNz = {}, byMcc = {}, offByMa = {}, offByMaNz = {}, offByMcc = {};
       for (const n of nvs) {
         const maU = String(n.ma || '').trim().toUpperCase();
-        if (maU) byMa[maU] = n.ma;
         const mc = String(n.mcc || '').trim().toUpperCase();
-        if (mc) { byMcc[mc] = n.ma; const nz = mc.replace(/^0+/, ''); if (nz && !byMcc[nz]) byMcc[nz] = n.ma; }
+        if (n.active) {
+          if (maU) {
+            byMa[maU] = n.ma;
+            const nz = maU.replace(/^0+/, '');
+            if (nz) byMaNz[nz] = Object.prototype.hasOwnProperty.call(byMaNz, nz) ? null : n.ma;
+          }
+          if (mc) { byMcc[mc] = n.ma; const nz = mc.replace(/^0+/, ''); if (nz && !byMcc[nz]) byMcc[nz] = n.ma; }
+        } else {
+          if (maU) {
+            offByMa[maU] = n;
+            const nz = maU.replace(/^0+/, '');
+            if (nz && !offByMaNz[nz]) offByMaNz[nz] = n;
+          }
+          if (mc) { offByMcc[mc] = n; const nz = mc.replace(/^0+/, ''); if (nz && !offByMcc[nz]) offByMcc[nz] = n; }
+        }
       }
-      const items = [], unkSet = new Set();
-      let minT = Infinity, maxT = -Infinity;
+      const items = [], unkItems = [], unkSet = new Set();
+      let minT = Infinity, maxT = -Infinity, minUnkT = Infinity, maxUnkT = -Infinity;
       for (const x of list) {
         const t = Number(x && x.t);
         if (!Number.isFinite(t) || t < 1577836800000 || t > now + 864e5) continue;
         const mccRaw = String((x && (x.mcc != null ? x.mcc : x.ma)) || '').trim();
         const maRaw = String((x && x.ma) || '').trim().toUpperCase();
-        const mccU = mccRaw.toUpperCase(), mccNz = mccU.replace(/^0+/, '');
-        const ma = (mccU && byMcc[mccU]) || (mccNz && byMcc[mccNz]) || (maRaw && byMa[maRaw]) || (mccU && byMa[mccU]) || null;
-        if (!ma) { if (mccRaw && unkSet.size < 50) unkSet.add(mccRaw); continue; }
+        const mccU = mccRaw.toUpperCase(), mccNz = mccU.replace(/^0+/, ''), maNz = maRaw.replace(/^0+/, '');
+        const ma = (mccU && byMcc[mccU]) || (mccNz && byMcc[mccNz]) || (maRaw && byMa[maRaw]) || (mccU && byMa[mccU]) || (maNz && byMaNz[maNz]) || (mccNz && byMaNz[mccNz]) || null;
+        const tbName = String((x && x.may) || mayTen).slice(0, 80);
+        if (!ma) {
+          if (mccRaw) {
+            if (unkSet.size < 50) unkSet.add(mccRaw);
+            const ambig = (maNz && byMaNz[maNz] === null) || (mccNz && byMaNz[mccNz] === null);
+            const off = (mccU && offByMcc[mccU]) || (mccNz && offByMcc[mccNz]) || (maRaw && offByMa[maRaw]) || (mccU && offByMa[mccU]) || (maNz && offByMaNz[maNz]) || (mccNz && offByMaNz[mccNz]) || null;
+            const lyDo = ambig
+              ? 'Máy chấm công: trùng nhiều mã khi bỏ số 0 đầu (mã máy ' + mccRaw + ') – điền cột Mã chấm công để phân biệt'
+              : off
+                ? 'Máy chấm công: nhân viên đã nghỉ / ngừng kích hoạt (' + off.ma + (off.ten ? ' – ' + off.ten : '') + ', mã máy ' + mccRaw + ')'
+                : 'Máy chấm công: chưa khớp Mã NV / Mã chấm công (mã máy ' + mccRaw + ')';
+            unkItems.push({ ma: mccRaw.slice(0, 30), t, tb: tbName, lyDo });
+            if (t < minUnkT) minUnkT = t; if (t > maxUnkT) maxUnkT = t;
+          }
+          continue;
+        }
         const loai = x.loai === 'vao' || x.loai === 'ra' ? x.loai : 'auto';
-        items.push({ ma, t, loai, tb: String((x && x.may) || mayTen).slice(0, 80) });
+        items.push({ ma, t, loai, tb: tbName });
         if (t < minT) minT = t; if (t > maxT) maxT = t;
+      }
+      if (unkItems.length) {
+        const exTc = (await db.prepare("SELECT ma, t FROM tu_choi WHERE t >= ? AND t <= ? AND ly_do LIKE 'Máy chấm công:%'").bind(minUnkT - 120000, maxUnkT + 120000).all()).results || [];
+        const tcTs = {};
+        for (const e of exTc) (tcTs[e.ma] = tcTs[e.ma] || []).push(e.t);
+        const tcSt = [];
+        for (const u of unkItems) {
+          const ts = tcTs[u.ma] || (tcTs[u.ma] = []);
+          if (ts.some(et => Math.abs(et - u.t) < 120000)) continue;
+          tcSt.push(db.prepare('INSERT INTO tu_choi (t, ma, ip, ly_do, tb, may) VALUES (?, ?, ?, ?, ?, ?)').bind(u.t, u.ma, ip, u.lyDo, u.tb, null));
+          ts.push(u.t);
+        }
+        for (let i = 0; i < tcSt.length; i += 80) await db.batch(tcSt.slice(i, i + 80));
       }
       let them = 0, trung = 0;
       if (items.length) {
@@ -1760,9 +1804,10 @@ async function api(req, env, url) {
         const st = [];
         for (const it of items) {
           const ts = byMaTs[it.ma] || (byMaTs[it.ma] = []);
-          if (ts.some(et => Math.abs(et - it.t) < 120000)) { trung++; continue; }
+          if (ts.some(et => Math.abs(et - it.t) < CROSS_DUP_MS)) { trung++; continue; }
           const dk = it.ma + '|' + isoVN(it.t), dl = byDay[dk] || (byDay[dk] = []);
-          const finalLoai = it.loai === 'auto' ? (dl.length === 0 ? 'vao' : 'ra') : it.loai;
+          const minDayT = dl.reduce((m, x) => x.t < m ? x.t : m, Infinity);
+          const finalLoai = it.loai === 'auto' ? (dl.length === 0 || it.t < minDayT ? 'vao' : 'ra') : it.loai;
           st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, ?, 'may', ?, 0, ?, ?, 'Máy chấm công')").bind(it.ma, it.t, finalLoai, ip, it.tb, 'Đồng bộ ' + it.tb));
           ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai }); them++;
         }
@@ -2562,11 +2607,13 @@ async function api(req, env, url) {
     const wifi = matchOffice(ip, offices);
     const hasQR = !!(body.pass || body.t), qrOk = hasQR && (body.pass ? await verifyPass(cfg.qr_secret, body.pass, now) : await verifyQR(cfg.qr_secret, String(body.t), now));
     let ok, lyDo = '';
-    if (cfg.che_do === 'chi_wifi') ok = wifi;
+    if (cfg.che_do === 'chi_may') ok = false;
+    else if (cfg.che_do === 'chi_wifi') ok = wifi;
     else if (cfg.che_do === 'chi_qr') ok = qrOk;
     else ok = wifi || qrOk;
     if (!ok) {
-      if (hasQR && !qrOk) lyDo = 'Lượt quét QR không còn hiệu lực (quá 2 phút hoặc mã không đúng). Hãy quét lại mã đang hiện ở trang Mã QR chấm công.';
+      if (cfg.che_do === 'chi_may') lyDo = 'Đơn vị đang dùng chế độ chỉ chấm qua Máy chấm công (vân tay / khuôn mặt).';
+      else if (hasQR && !qrOk) lyDo = 'Lượt quét QR không còn hiệu lực (quá 2 phút hoặc mã không đúng). Hãy quét lại mã đang hiện ở trang Mã QR chấm công.';
       else if (cfg.che_do === 'chi_qr') lyDo = 'Đơn vị đang dùng chế độ chỉ chấm bằng QR. Hãy quét mã ở trang Mã QR chấm công.';
       else if (!offices.some(r => r.hieu_luc)) lyDo = 'Chưa có IP văn phòng. Hãy nhờ quản lý/kế toán thêm IP văn phòng rồi thử lại.';
       else lyDo = 'Không nhận ra mạng Wi-Fi văn phòng (' + ipKind(ip) + '). Hãy bắt Wi-Fi văn phòng' + (cfg.che_do === 'chi_wifi' ? '' : ' hoặc quét Mã QR chấm công đặt ở văn phòng') + '.';
@@ -2912,17 +2959,19 @@ async function api(req, env, url) {
   if (p.startsWith('/api/ql/')) {
     if (!await sess('ql')) return bad('Cần đăng nhập quản lý.', 401);
     const r = p.slice(8);
-    if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
+    if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || r === 'tu-choi-xoa' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
     if (r === 'tong-quan') {
       const ngay = String(url.searchParams.get('ngay') || '');
       let d0 = vnDayStart(now);
       const mm = ngay.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
       if (mm) d0 = Date.UTC(+mm[3], +mm[2] - 1, +mm[1]) - VN;
-      const [nv, cham, tc, ph] = await Promise.all([
-        db.prepare('SELECT ma, ten, active, lock_until, pb, ncc, nguon, cty, (pin IS NOT NULL) AS co_pin FROM nv ORDER BY cty, ma').all(),
+      const td0 = vnDayStart(now);
+      const [nv, cham, tc, ph, mayCham] = await Promise.all([
+        db.prepare('SELECT ma, ten, active, lock_until, pb, ncc, nguon, cty, mcc, (pin IS NOT NULL) AS co_pin FROM nv ORDER BY cty, ma').all(),
         punchesBetween(db, d0, d0 + 864e5),
-        db.prepare('SELECT * FROM tu_choi ORDER BY t DESC LIMIT 100').all(),
-        db.prepare("SELECT ma, tb, last FROM phien WHERE vai = 'nv'").all()
+        db.prepare('SELECT * FROM tu_choi ORDER BY t DESC LIMIT 500').all(),
+        db.prepare("SELECT ma, tb, last FROM phien WHERE vai = 'nv'").all(),
+        db.prepare("SELECT COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') AS ten, MAX(t) AS last_t, COUNT(*) AS tong, SUM(CASE WHEN t >= ? AND t < ? THEN 1 ELSE 0 END) AS hom_nay FROM cham WHERE cach = 'may' AND huy = 0 GROUP BY COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') ORDER BY last_t DESC").bind(td0, td0 + 864e5).all()
       ]);
       const tb = {}; ph.results.forEach(x => { (tb[x.ma] = tb[x.ma] || []).push(x.tb + ' (' + fmtShort(x.last) + ')'); });
       const ips = await officeIPs(db, cfg, now);
@@ -2933,7 +2982,7 @@ async function api(req, env, url) {
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
       Object.values(hsMap).forEach(h => { if (h && h.pb && String(h.pb).trim()) pbSet.add(String(h.pb).trim()); });
       const pbs = [...pbSet].sort((a, b) => a.localeCompare(b, 'vi'));
-      return json({ ok: true, demo, ngay0: d0, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_toi: req.may });
+      return json({ ok: true, demo, ngay0: d0, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayCham.results || [], may_toi: req.may });
     }
     if (r === 'nv' && req.method === 'POST') {
       const ma = String(body.ma || '').trim().toUpperCase(), ten = String(body.ten || '').trim().slice(0, 120), cty = String(body.cty || '').trim().slice(0, 100);
@@ -2967,10 +3016,14 @@ async function api(req, env, url) {
     }
     if (r === 'cfg' && req.method === 'POST') {
       const o = {};
-      if (['wifi_hoac_qr', 'chi_wifi', 'chi_qr'].includes(body.che_do)) o.che_do = body.che_do;
+      if (['wifi_hoac_qr', 'chi_wifi', 'chi_qr', 'chi_may'].includes(body.che_do)) o.che_do = body.che_do;
       if (body.ip_gio !== undefined) o.ip_gio = Math.min(24 * 30, Math.max(1, Number(body.ip_gio) || 72));
       if (body.hien_ip !== undefined) o.hien_ip = body.hien_ip ? '1' : '0';
       if (body.ten_cty) o.ten_cty = String(body.ten_cty).trim().slice(0, 120);
+      if (body.tu_choi_giu_ngay !== undefined) {
+        const d = Number(body.tu_choi_giu_ngay);
+        if ([0, 30, 45, 60, 90].includes(d)) o.tu_choi_giu_ngay = String(d);
+      }
       if (body.pin_moi) { // 13/11: mật khẩu tài khoản quản trị hệ thống dự phòng (tên đăng nhập quantri) – dùng cho trang này và trang quản trị
         const e = pwBad(body.pin_moi); if (e) return bad(e);
         const salt = randHex(16); o.ql_pin = await hashPw(String(body.pin_moi), salt); o.ql_salt = salt;
@@ -3048,6 +3101,31 @@ async function api(req, env, url) {
       else await db.prepare('INSERT INTO may_bo_qua (may, ghi, t) VALUES (?, ?, ?) ON CONFLICT(may) DO UPDATE SET ghi = excluded.ghi, t = excluded.t').bind(may, String(body.ghi || '').trim().slice(0, 200) || 'Đã kiểm tra', now).run();
       return json({ ok: true });
     }
+    if (r === 'tu-choi-xoa' && req.method === 'POST') {
+      const loai = String(body.loai || '');
+      const condLoai = loai === 'may'
+        ? "ly_do LIKE 'Máy chấm công:%'"
+        : loai === 'dn'
+          ? "(ly_do LIKE '%Đăng nhập sai%' OR ly_do LIKE '%PIN%')"
+          : loai === 'wifi'
+            ? "(ly_do NOT LIKE 'Máy chấm công:%' AND ly_do NOT LIKE '%Đăng nhập sai%' AND ly_do NOT LIKE '%PIN%')"
+            : '1=1';
+      let sql = 'DELETE FROM tu_choi WHERE ' + condLoai;
+      const binds = [];
+      if (body.cu_hon_ngay !== undefined) {
+        const days = Math.max(1, Math.min(365, Number(body.cu_hon_ngay) || 30));
+        sql += ' AND t < ?';
+        binds.push(now - days * 864e5);
+      } else {
+        const m1 = String(body.tu || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        const m2 = String(body.den || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!m1 && !m2) return bad('Nhập Từ ngày hoặc Đến ngày (dd/mm/yyyy).');
+        if (m1) { sql += ' AND t >= ?'; binds.push(Date.UTC(+m1[3], +m1[2] - 1, +m1[1]) - VN); }
+        if (m2) { sql += ' AND t < ?'; binds.push(Date.UTC(+m2[3], +m2[2] - 1, +m2[1] + 1) - VN); }
+      }
+      const res = await db.prepare(sql).bind(...binds).run();
+      return json({ ok: true, da_xoa: (res.meta && res.meta.changes) || 0 });
+    }
     if (r === 'xoa-du-lieu' && req.method === 'POST') {
       if (body.xac_nhan !== 'XOA') return bad('Gõ XOA để xác nhận.');
       await db.batch([db.prepare('DELETE FROM cham'), db.prepare('DELETE FROM tu_choi')]);
@@ -3107,7 +3185,7 @@ export default {
         const sv = '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/' }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
         const qtHtml = HRM_HTML
           .replace(/<head([^>]*)>/i, m => m + sv)
-          .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-3"></script>\n</body>\n</html>');
+          .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-5"></script>\n</body>\n</html>');
         return withMay(new Response(qtHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
@@ -3116,7 +3194,7 @@ export default {
       const route = ROUTES[url.pathname.replace(/\/+$/, '') || '/'];
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       let html = APP_HTML.replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
-      html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-3">\n<script src="/alpha-ux.js?v=' + VER + '-3"></script>\n</head>');
+      html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-5">\n<script src="/alpha-ux.js?v=' + VER + '-5"></script>\n</head>');
       if (!isDemo(env, url)) { const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (nm) html = html.replace('<title>Chấm công</title>', '<title>' + htmlEsc(nm) + '</title>').replace('content="Chấm công">', 'content="' + htmlEsc(nm.slice(0, 24)) + '">'); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có
       if (isDemo(env, url) && (route === 'ql' || route === 'nv')) {

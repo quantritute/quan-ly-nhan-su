@@ -447,14 +447,14 @@ mark{background:#FDE047;color:#111;padding:0 2px;border-radius:3px}
             <figcaption><b>Cài đặt hệ thống:</b> Quản lý đơn vị, thương hiệu, ẩn/hiện menu trái, kiểm tra phiên bản và Sao lưu/Khôi phục dữ liệu <code>.zip</code>.</figcaption>
           </figure>
         </div>
-        <h3>Cấu hình IP Wi‑Fi (/quan-ly) &amp; Trạm QR Lễ tân (/tram)</h3>
+        <h3>Cấu hình IP Wi‑Fi (/quan-ly), Trạm QR (/tram) &amp; Máy chấm công</h3>
         <div class="guide-grid">
           <div>
-            <p>Mở <code>https://hr.alphabooks.vn/tram</code> trên một máy tính/tablet đặt cố định tại văn phòng (đã kết nối Wi-Fi công ty) và nhập PIN quản lý 1 lần để kích hoạt:</p>
+            <p>Hệ thống hỗ trợ đồng thời 3 phương thức: <b>Wi‑Fi văn phòng</b>, <b>Trạm QR</b> và <b>Máy chấm công vân tay/khuôn mặt (ZKTeco)</b>:</p>
             <ul class="steps">
-              <li><span class="n">•</span><div>Trạm tự báo IP Wi-Fi văn phòng lên máy chủ nếu router đổi IP.</div></li>
-              <li><span class="n">•</span><div>Hiển thị mã QR tự động đổi mỗi <b>30 giây</b> cho nhân viên quét dự phòng.</div></li>
-              <li><span class="n">•</span><div>Nếu cần thêm IP tay hoặc xem nhật ký lượt chấm bị từ chối, mở <code>https://hr.alphabooks.vn/quan-ly</code>.</div></li>
+              <li><span class="n">•</span><div><b>Trạm QR (/tram):</b> Mở trên máy tính/tablet cố định tại văn phòng và nhập PIN quản lý 1 lần để hiển thị mã QR động 30 giây cho nhân viên quét dự phòng.</div></li>
+              <li><span class="n">•</span><div><b>Máy chấm công (ZKTeco):</b> Chạy cầu nối <code>AlphaBooks-ZKTeco-Bridge</code> trong mạng LAN (cấu hình <code>sync_key</code> lấy từ <b>Quản lý → Cài đặt &amp; Tích hợp</b>) để tự động đẩy lượt vân tay/khuôn mặt về máy chủ.</div></li>
+              <li><span class="n">•</span><div>Mở <code>https://hr.alphabooks.vn/quan-ly</code> để quản lý IP Wi‑Fi, tra cứu Mã chấm công (MCC) và xử lý nhật ký từ chối / chưa khớp mã.</div></li>
             </ul>
           </div>
           <figure class="shot">

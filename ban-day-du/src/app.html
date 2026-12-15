@@ -1924,11 +1924,13 @@ function nvView(st) {
     h += '<section class="nvx-card nvx-punch"><div class="nvx-row"><span class="nvx-lbl">Chấm công hôm nay</span></div>' +
       (hasPass() ? '<span class="pill inf" id="qrpill" style="margin-top:8px">Đã quét mã QR</span>' : '') +
       '<div class="nvx-today">' + (todayList.length ? todayList.map(function (r) { return '<span class="' + r.loai + '"><b>' + fTime(r.t) + '</b>' + (r.loai === 'vao' ? 'Vào' : 'Ra') + ' · ' + CACH[r.cach] + '</span>'; }).join('') : '<span class="none">Chưa có lượt chấm hôm nay</span>') + '</div>' +
-      '<div class="nvx-pbtn"><button class="nvx-big ' + next + '" id="b-main" data-l="' + next + '"' + (punchLockLeft > 0 ? ' disabled' : '') + '>' + ni('clock', 20) + 'Chấm ' + (next === 'vao' ? 'vào ca' : 'ra ca') + (punchLockLeft > 0 ? ' (' + fmtCd(punchLockLeft) + ')' : '') + '</button><button class="nvx-alt" id="b-alt" data-l="' + other + '">' + (other === 'vao' ? 'Vào ca' : 'Ra ca') + '</button></div>' +
-      (punchLockLeft > 0 ? '<div class="small muted" id="punch-cd-note" style="margin-top:8px">Vừa chấm ' + (last.loai === 'vao' ? 'vào ca' : 'ra ca') + ' lúc <b>' + fTime(last.t) + '</b> · Nút đổi chiều tạm khóa 2 phút để tránh bấm nhầm.</div>' : '') +
+      (st.che_do === 'chi_may'
+        ? '<p class="hint" style="margin:6px 0">Đơn vị đang áp dụng chế độ <b>chấm công qua Máy chấm công (vân tay / khuôn mặt)</b>. Lượt chấm tại máy sẽ tự động đồng bộ về đây.</p>'
+        : '<div class="nvx-pbtn"><button class="nvx-big ' + next + '" id="b-main" data-l="' + next + '"' + (punchLockLeft > 0 ? ' disabled' : '') + '>' + ni('clock', 20) + 'Chấm ' + (next === 'vao' ? 'vào ca' : 'ra ca') + (punchLockLeft > 0 ? ' (' + fmtCd(punchLockLeft) + ')' : '') + '</button><button class="nvx-alt" id="b-alt" data-l="' + other + '">' + (other === 'vao' ? 'Vào ca' : 'Ra ca') + '</button></div>' +
+          (punchLockLeft > 0 ? '<div class="small muted" id="punch-cd-note" style="margin-top:8px">Vừa chấm ' + (last.loai === 'vao' ? 'vào ca' : 'ra ca') + ' lúc <b>' + fTime(last.t) + '</b> · Nút đổi chiều tạm khóa 2 phút để tránh bấm nhầm.</div>' : '')) +
       '<div id="res"></div>' +
       (st.me.ncc ? '<p class="hint">Bạn thuộc diện <b>không cần chấm công</b> – chấm hay không đều được tính đủ công.</p>' : '') +
-      (!st.wifi ? '<div class="nvx-row" style="margin-top:8px">' + (!hasPass() && st.che_do !== 'chi_wifi' ? '<button class="btn sm pri" data-qr>' + ni('qr', 16) + 'Quét mã QR</button>' : '<span></span>') + '<button class="btn sm" id="recheck">Kiểm tra lại mạng</button></div>' : '') +
+      (st.che_do !== 'chi_may' && !st.wifi ? '<div class="nvx-row" style="margin-top:8px">' + (!hasPass() && st.che_do !== 'chi_wifi' ? '<button class="btn sm pri" data-qr>' + ni('qr', 16) + 'Quét mã QR</button>' : '<span></span>') + '<button class="btn sm" id="recheck">Kiểm tra lại mạng</button></div>' : '') +
       '<div class="nvx-pfoot">' + (st.wifi ? '<span class="pill ok"><span class="dot"></span>Wi‑Fi văn phòng</span>' : '<span class="pill no"><span class="dot"></span>Ngoài mạng văn phòng</span>') + (st.ip ? '<span class="ip" title="IP lượt này (' + esc(st.ip_loai) + ')">IP ' + esc(st.ip) + '</span>' : '<span class="ip"></span>') + '<button type="button" class="nvx-q" data-go-help aria-label="Hướng dẫn & Hỏi đáp" title="Xem cẩm nang & hỏi đáp">?</button>' + '</div></section>';
     h += '</div>';
     if (st.dt && (st.dt.kh || []).length) h += '<div class="hb hb-learn">' + dtHomeBtn(st) + '</div>';
@@ -3562,16 +3564,19 @@ function helpHtml(st) {
   h += '<section class="nvx-card" style="margin-bottom:12px;padding:12px 14px">';
   h += '<div class="step-box"><span class="step-num">1</span><div class="step-content"><b>Cài app ra Màn hình chính (PWA)</b><p>• <b>iPhone/iPad (Safari):</b> Bấm nút <b>Chia sẻ</b> (ô vuông mũi tên lên) ➔ chọn <b>"Thêm vào MH chính"</b>.<br>• <b>Android (Chrome):</b> Bấm menu <b>3 chấm</b> góc trên ➔ chọn <b>"Cài đặt ứng dụng"</b> hoặc <b>"Thêm vào MH chính"</b>.<br><i>App xuất hiện như ứng dụng cài đặt, mở nhanh không cần gõ link.</i></p></div></div>';
   h += '<div class="step-box"><span class="step-num">2</span><div class="step-content"><b>Đăng nhập & Đổi mã PIN bảo mật</b><p>Đăng nhập bằng <b>Mã nhân viên</b> và <b>Mã PIN</b> mặc định do HCNS cấp. Sau khi vào app, vào tab <b>Bạn ➔ Đổi mã PIN</b> để bảo mật phiếu lương và thông tin cá nhân của bạn.</p></div></div>';
-  h += '<div class="step-box" style="margin-bottom:0"><span class="step-num">3</span><div class="step-content"><b>Chấm công mỗi ngày</b><p>Đến công ty, kết nối Wi-Fi văn phòng Alpha Books ➔ mở app ➔ bấm nút <b>"Chấm vào ca"</b> (hoặc <b>"Chấm ra ca"</b> khi hết ngày). Bạn cũng có thể quét mã QR tại quầy lễ tân.</p></div></div>';
+  h += '<div class="step-box" style="margin-bottom:0"><span class="step-num">3</span><div class="step-content"><b>Chấm công mỗi ngày (3 cách linh hoạt)</b><p>• <b>Wi-Fi văn phòng:</b> Kết nối Wi-Fi công ty ➔ mở app ➔ bấm <b>"Chấm vào ca"</b> / <b>"Chấm ra ca"</b>.<br>• <b>Quét mã QR:</b> Dùng camera trên app quét mã tại Trạm QR lễ tân khi điện thoại không bắt được Wi-Fi.<br>• <b>Máy chấm công (Vân tay / Khuôn mặt):</b> Chấm trực tiếp trên máy chấm công tại văn phòng — dữ liệu tự động đồng bộ về app và bảng công.</p></div></div>';
   h += '</section>';
 
   // 3. Câu hỏi thường gặp
   h += '<div class="nvx-sec">Câu hỏi thường gặp (FAQ)</div>';
   h += '<section class="nvx-card" style="margin-bottom:12px">';
   
-  // Nhóm 1: Chấm công & Wi-Fi
-  h += '<div class="faq-sec">' + ni('clock', 15) + ' Chấm công & Kết nối Wi-Fi</div>';
-  h += '<details class="nvx-faq" open><summary>1. Tại sao app báo "Ngoài mạng văn phòng" khi tôi đang ở công ty?</summary><div class="faq-body">' +
+  // Nhóm 1: Chấm công (Wi-Fi · QR · Máy chấm công)
+  h += '<div class="faq-sec">' + ni('clock', 15) + ' Chấm công (Wi-Fi · QR · Máy chấm công)</div>';
+  h += '<details class="nvx-faq" open><summary>1. Chấm công bằng vân tay / khuôn mặt trên máy chấm công có hiện lên app không?</summary><div class="faq-body">' +
+    '<b>Có.</b> Lượt chấm vân tay hoặc khuôn mặt trên máy chấm công văn phòng được cầu nối đồng bộ tự động lên hệ thống (thường trong vòng vài phút). Bạn có thể kiểm tra ngay tại mục <b>Chấm công hôm nay</b> trên Trang chủ với nhãn <i>Máy chấm công</i>.' +
+    '</div></details>';
+  h += '<details class="nvx-faq"><summary>2. Tại sao app báo "Ngoài mạng văn phòng" khi tôi đang ở công ty?</summary><div class="faq-body">' +
     'Nguyên nhân thường gặp nhất là điện thoại đang dùng 4G/5G hoặc bật VPN. Cách xử lý:<br>' +
     '• Đảm bảo bạn đã <b>kết nối đúng Wi-Fi văn phòng Alpha Books</b>.<br>' +
     '• <b>Tắt 4G/5G</b> tạm thời để điện thoại ưu tiên Wi-Fi.<br>' +
@@ -3875,7 +3880,24 @@ function tramBoot() {
 }
 
 /* ================= QUẢN LÝ (/quan-ly) ================= */
-var QL = { tab: 'ngay', ngay: null, d: null };
+var QL = { tab: 'ngay', cbSub: 'tc', ngay: null, d: null };
+function qlIco(n, sz) {
+  sz = sz || 17;
+  var P = {
+    ngay: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    tb: '<path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>',
+    nv: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    cb: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    cd: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    qr: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/>',
+    fp: '<path d="M12 11a4 4 0 0 1 4 4v2"/><path d="M8 15a4 4 0 0 1 8 0"/><path d="M12 7a8 8 0 0 1 8 8v3"/><path d="M4 15a8 8 0 0 1 16 0"/><path d="M12 3a12 12 0 0 1 12 12"/>',
+    ok: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    menu: '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+    ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+  };
+  return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
+}
 function qlSetup() {
   app.innerHTML = '<div class="wrap">' + hdr('Cài đặt lần đầu') + '<div class="card"><h2 style="font-size:19px">Cài đặt lần đầu</h2>' +
     '<p class="muted">Tạo <b>tài khoản quản trị hệ thống dự phòng</b> (tên đăng nhập <b>quantri</b>): dùng cho trang này và trang quản trị nhân sự, khi không còn quản trị viên nào đăng nhập được. Ghi nhớ mật khẩu – máy chủ không lưu ở dạng đọc được nên không lấy lại được.</p>' +
@@ -3910,24 +3932,87 @@ function qlLoad(keepMsg) {
 }
 function qlRender(msg) {
   var d = QL.d, mc = d.may_chung.filter(function (x) { return !x.bo_qua; });
-  var TABS = [['ip', 'Thiết lập mạng Wi‑Fi'], ['ngay', 'Tổng hợp lượt chấm'], ['mc', 'Máy dùng chung' + (mc.length ? ' (' + mc.length + ')' : '')], ['nv', 'Nhân viên'], ['tc', 'Bị từ chối (' + d.tu_choi.length + ')'], ['cd', 'Cài đặt']];
-  if (!QL.tab0) { QL.tab0 = 1; QL.tab = d.demo || !d.ip_vp.some(function (r) { return r.hieu_luc; }) ? 'ip' : 'ngay'; } // 08/11: tab Thiết lập mạng Wi‑Fi đứng đầu
+  var warnCnt = mc.length + d.tu_choi.length;
+  var TAB_TITLE = {
+    ngay: 'Chấm công hôm nay',
+    cb: 'Cảnh báo & Từ chối',
+    tb: 'Phương thức & Thiết bị',
+    nv: 'Nhân viên & Mã máy',
+    cd: 'Cài đặt & Tích hợp'
+  };
+  if (!QL.tab0) { QL.tab0 = 1; QL.tab = 'ngay'; }
   DEMO = !!d.demo;
-  var h = '<div class="wrap wide">' + hdr(d.cfg.ten_cty + ' · Quản lý', '<a class="btn sm" href="/tram" title="Mở trên thiết bị cố định ở văn phòng – dùng khi điện thoại nhân viên không bắt được Wi‑Fi văn phòng">Mã QR chấm công</a>' + (DEMO ? '' : '<button class="btn sm" id="lo">Đăng xuất</button>')) + demoBar('ql') +
-    guide('ql', 'Trang quản lý – dành cho kế toán, nhân sự', 'Xem ai đã chấm, chấm bằng cách nào, lượt nào bị từ chối; khai báo <b>Wi‑Fi văn phòng</b>; quản lý tài khoản nhân viên; tải CSV. Khi nối Phần mềm quản lý nhân sự toàn diện, lượt chấm tự đổ về bảng công. Bản thử: không cần mật khẩu.',
-      ['Máy này đang bắt Wi‑Fi muốn thử? Ở tab đầu tiên <b>Thiết lập mạng Wi‑Fi</b> → bấm <b>Thêm IP của máy này</b>.<small>Hoặc mở trang <a href="/tram">Mã QR chấm công</a> trên máy này – IP tự được ghi.</small>',
-       'Trên điện thoại cùng Wi‑Fi, mở <a href="/">Trang nhân viên</a> → chọn nhân sự mẫu → chấm <b>Vào ca</b>.',
-       'Quay lại tab <b>Tổng hợp lượt chấm</b> (bấm Hôm nay để tải lại) xem lượt vừa chấm; tab <b>Bị từ chối</b> xem lượt chấm bằng 4G bị chặn; tab <b>Máy dùng chung</b> cảnh báo một điện thoại chấm cho nhiều người.']) +
-    '<div class="card" style="padding:12px 16px"><div class="row"><span class="pill ' + (d.wifi ? 'ok' : 'no') + '"><span class="dot"></span>' + (d.wifi ? 'Máy này đang ở mạng văn phòng' : 'Máy này chưa ở mạng văn phòng') + '</span><span class="ipbox">IP máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '</span></div></div>' +
-    (mc.length && QL.tab !== 'mc' ? '<div class="alert"><b>Cảnh báo chấm hộ:</b> ' + mc.length + ' điện thoại đã dùng cho từ 2 nhân viên trở lên. <button class="btn sm" id="go-mc">Xem chi tiết</button></div>' : '') +
-    qlCtyBar() + '<div class="tabs">' + TABS.map(function (t) { return '<button class="tab' + (QL.tab === t[0] ? ' on' : '') + (t[0] === 'mc' && mc.length ? ' warn' : '') + '" data-t="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><div id="qmsg">' + (msg || '') + '</div><div id="body"></div>' + foot() + '</div>';
+  var br = window.QTT_BR || {};
+  function sbItem(id, label, ico, cnt, isWarn) {
+    return '<button type="button" class="ql-sb-item' + (QL.tab === id ? ' on' : '') + (isWarn ? ' warn' : '') + '" data-t="' + id + '">' +
+      qlIco(ico, 17) + '<span>' + esc(label) + '</span>' + (cnt ? '<span class="ql-sb-cnt">' + cnt + '</span>' : '') + '</button>';
+  }
+  var sidebar = '<aside class="ql-sb" id="ql-sb">' +
+    '<div class="ql-sb-brand">' +
+      '<div class="ql-sb-logo"><img src="' + esc(br.logo || '/icon.svg') + '" alt="Alpha Books"></div>' +
+      '<div><div class="ql-sb-title">' + esc(d.cfg.ten_cty || br.name || 'Alpha Books') + '</div><div class="ql-sb-sub">Quản lý Chấm công</div></div>' +
+    '</div>' +
+    '<nav class="ql-sb-nav" aria-label="Điều hướng Quản lý">' +
+      '<div class="ql-sb-grp">Vận hành hằng ngày</div>' +
+      sbItem('ngay', 'Chấm công hôm nay', 'ngay', 0, false) +
+      sbItem('cb', 'Cảnh báo & Từ chối', 'cb', warnCnt, mc.length > 0) +
+      '<div class="ql-sb-grp">Thiết bị & Nhân sự</div>' +
+      sbItem('tb', 'Phương thức & Thiết bị', 'tb', 0, false) +
+      sbItem('nv', 'Nhân viên & Mã máy', 'nv', d.nv.length, false) +
+      '<div class="ql-sb-grp">Hệ thống</div>' +
+      sbItem('cd', 'Cài đặt & Tích hợp', 'cd', 0, false) +
+    '</nav>' +
+    '<div class="ql-sb-foot">' +
+      (!DEMO ? '<a class="ql-sb-item" href="/quan-tri">' + qlIco('ext', 16) + '<span>Trang Quản trị HRM</span></a>' : '') +
+      '<a class="ql-sb-item" href="/tram">' + qlIco('qr', 16) + '<span>Trạm QR chấm công</span></a>' +
+      (DEMO ? '' : '<button type="button" class="ql-sb-item" id="lo">' + qlIco('out', 16) + '<span>Đăng xuất</span></button>') +
+    '</div>' +
+  '</aside>';
+  var hasAnyDevice = d.ip_vp.some(function (r) { return r.hieu_luc; }) || (d.may_cham && d.may_cham.length > 0);
+  var setupBanner = (!hasAnyDevice && QL.tab === 'ngay')
+    ? '<div class="alert" style="background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border)"><span><b>Chưa có IP Wi‑Fi hoặc Máy chấm công:</b> Hãy thiết lập mạng Wi‑Fi văn phòng hoặc kết nối máy chấm công để nhân viên bắt đầu chấm công.</span><button class="btn sm pri" id="go-tb">Thiết lập ngay</button></div>'
+    : '';
+  var topbar = '<header class="ql-topbar">' +
+    '<button type="button" class="ql-mbtn" id="ql-mbtn" aria-label="Mở menu">' + qlIco('menu', 18) + '</button>' +
+    '<div class="ql-crumb"><span>Quản lý chấm công</span><span class="faint">/</span><b>' + esc(TAB_TITLE[QL.tab] || '') + '</b></div>' +
+    '<div class="ql-top-right">' +
+      '<span class="ql-chip ' + (d.wifi ? 'ok' : 'no') + '" title="IP máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '"><span class="dot"></span>' + (d.wifi ? 'Mạng văn phòng' : 'Ngoài mạng VP') + ' · ' + esc(d.ip) + '</span>' +
+      (!DEMO ? '<a class="ql-chip" href="/quan-tri">Trang Quản trị</a>' : '') +
+      '<a class="ql-chip" href="/tram">Trạm QR</a>' +
+    '</div>' +
+  '</header>';
+  var h = '<div class="ql-shell">' +
+    '<div class="ql-backdrop" id="ql-bd"></div>' +
+    sidebar +
+    '<div class="ql-main">' +
+      topbar +
+      '<div class="ql-container">' +
+        demoBar('ql') +
+        guide('ql', 'Trang quản lý – dành cho kế toán, nhân sự', 'Theo dõi lượt chấm hằng ngày qua <b>Wi‑Fi</b>, <b>Quét mã QR</b> và <b>Máy chấm công (vân tay/khuôn mặt)</b>; quản lý thiết bị, mã chấm công nhân viên và xuất bảng công CSV.',
+          ['Vào mục <b>Phương thức & Thiết bị</b> để khai báo IP Wi‑Fi văn phòng, mở Trạm QR hoặc kiểm tra đồng bộ Máy chấm công ZKTeco.',
+           'Mở <a href="/">Trang nhân viên</a> (hoặc chấm trên máy chấm công) để kiểm tra lượt chấm tự động đồng bộ về mục <b>Chấm công hôm nay</b>.',
+           'Kiểm tra mục <b>Cảnh báo & Từ chối</b> khi có lượt bị chặn hoặc mã từ máy chấm công chưa khớp Mã NV / Mã chấm công (MCC).']) +
+        setupBanner +
+        (mc.length && QL.tab !== 'cb' ? '<div class="alert"><b>Cảnh báo chấm hộ:</b> ' + mc.length + ' điện thoại đã dùng cho từ 2 nhân viên trở lên. <button class="btn sm" id="go-mc">Xem chi tiết</button></div>' : '') +
+        qlCtyBar() +
+        '<div id="qmsg">' + (msg || '') + '</div>' +
+        '<div id="body"></div>' +
+        foot() +
+      '</div>' +
+    '</div>' +
+  '</div>';
   app.innerHTML = h;
-  app.querySelectorAll('.tab').forEach(function (b) { b.onclick = function () { QL.tab = b.getAttribute('data-t'); qlRender(); }; });
+  var sb = $('#ql-sb'), bd = $('#ql-bd');
+  function closeSb() { if (sb) sb.classList.remove('open'); if (bd) bd.classList.remove('open'); }
+  if ($('#ql-mbtn')) $('#ql-mbtn').onclick = function () { if (sb) sb.classList.toggle('open'); if (bd) bd.classList.toggle('open'); };
+  if (bd) bd.onclick = closeSb;
+  app.querySelectorAll('.ql-sb-item[data-t]').forEach(function (b) { b.onclick = function () { QL.tab = b.getAttribute('data-t'); closeSb(); qlRender(); }; });
   if ($('#q-cty')) $('#q-cty').onchange = function () { QL.cty = this.value; qlRender(); };
   guideBind();
   if ($('#lo')) $('#lo').onclick = function () { api('/api/dang-xuat', { vai: 'ql' }).then(qlLogin); };
-  if ($('#go-mc')) $('#go-mc').onclick = function () { QL.tab = 'mc'; qlRender(); };
-  ({ ngay: tabNgay, mc: tabMc, nv: tabNv, ip: tabIp, tc: tabTc, cd: tabCd })[QL.tab]();
+  if ($('#go-mc')) $('#go-mc').onclick = function () { QL.tab = 'cb'; QL.cbSub = 'mc'; qlRender(); };
+  if ($('#go-tb')) $('#go-tb').onclick = function () { QL.tab = 'tb'; qlRender(); };
+  ({ ngay: tabNgay, tb: tabTb, nv: tabNv, cb: tabCb, cd: tabCd })[QL.tab]();
 }
 /* 17/11/2026: nhiều công ty dùng chung một máy chủ (cùng văn phòng, cùng Wi‑Fi) – lọc theo công ty; Wi‑Fi văn phòng dùng chung */
 function qlCtys() { var o = {}; (QL.d.nv || []).forEach(function (x) { if (x.cty) o[x.cty] = 1; }); return Object.keys(o).sort(); }
@@ -3938,28 +4023,85 @@ function after(j, okText) { if (j.ok) { qlLoad('<div class="msg ok" style="margi
 function parseDMY(s) { var m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : null; }
 function shiftDay(s, n) { var t = parseDMY(s); if (t === null) return s; var d = new Date(t + n * 864e5); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear(); }
 function tabNgay() {
-  var d0 = QL.d, d = Object.assign({}, d0, { cham: d0.cham.filter(function (r) { return qlInCty(r.ma); }), nv: d0.nv.filter(function (x) { return qlInCty(x.ma); }) }), rows = d.cham, by = {}, sh = sharedMap();
-  rows.forEach(function (r) { if (r.huy) return; var o = by[r.ma] || (by[r.ma] = { ma: r.ma, ten: r.ten || r.ma, vao: null, ra: null, n: 0, cach: {} }); o.n++; o.cach[CACH[r.cach]] = 1; if (r.loai === 'vao' && !o.vao) o.vao = r.t; if (r.loai === 'ra') o.ra = r.t; });
-  var sum = Object.values(by);
+  var d0 = QL.d, d = Object.assign({}, d0, { cham: d0.cham.filter(function (r) { return qlInCty(r.ma); }), nv: d0.nv.filter(function (x) { return qlInCty(x.ma); }) }), rows = d.cham, sh = sharedMap();
+  var fn = QL.fNgay || (QL.fNgay = { ma: '', ten: '', cach: '', ip: '', loai: '' });
   var q = vp(d.ngay0);
-  var h = '<div class="card"><div class="row"><button class="btn sm" id="prev">‹</button><input id="ngay" type="text" value="' + esc(QL.ngay) + '" style="max-width:150px;text-align:center" inputmode="numeric"><button class="btn sm" id="next">›</button><button class="btn sm" id="today">Hôm nay</button><span class="muted small">' + THU[q.wd] + '</span><div class="grow"></div>' +
+  var activeNvCnt = d.nv.filter(function (x) { return x.active; }).length;
+  var validRows = rows.filter(function (r) { return !r.huy; });
+  var uniqPeople = {}; validRows.forEach(function (r) { uniqPeople[r.ma] = 1; });
+  var cWifi = validRows.filter(function (r) { return r.cach === 'wifi'; }).length;
+  var cQr = validRows.filter(function (r) { return r.cach === 'qr'; }).length;
+  var cMay = validRows.filter(function (r) { return r.cach === 'may'; }).length;
+  var h = '<div class="card"><div class="row"><button class="btn sm" id="prev">‹</button><input id="ngay" type="text" value="' + esc(QL.ngay) + '" style="max-width:150px;text-align:center" inputmode="numeric"><button class="btn sm" id="next">›</button><button class="btn sm" id="today">Hôm nay</button><span class="muted small" style="font-weight:600">' + THU[q.wd] + '</span><div class="grow"></div>' +
     '<input id="thang" type="text" value="' + q.m + '/' + q.y + '" style="max-width:110px;text-align:center" inputmode="numeric" aria-label="Tháng mm/yyyy"><button class="btn sm pri" id="csv">Tải CSV tháng</button></div></div>';
-  h += '<div class="card"><h3 style="font-size:16px;margin-bottom:6px">Tóm tắt ngày ' + esc(QL.ngay) + ' · ' + sum.length + '/' + d.nv.filter(function (x) { return x.active; }).length + ' người có chấm</h3><div class="tblw"><table><thead><tr><th>Mã</th><th>Họ tên</th><th>Vào đầu tiên</th><th>Ra cuối cùng</th><th>Số lượt</th><th>Cách chấm</th></tr></thead><tbody>' +
-    (sum.length ? sum.map(function (o) { return '<tr><td>' + esc(o.ma) + '</td><td>' + esc(o.ten) + '</td><td class="num">' + (o.vao ? fTime(o.vao) : '–') + '</td><td class="num">' + (o.ra ? fTime(o.ra) : '–') + '</td><td class="num">' + o.n + '</td><td>' + Object.keys(o.cach).join(', ') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">Không có lượt chấm</td></tr>') + '</tbody></table></div></div>';
-  h += '<div class="card"><h3 style="font-size:16px;margin-bottom:6px">Chi tiết từng lượt</h3><div class="tblw"><table><thead><tr><th>Giờ</th><th>Nhân viên</th><th>Loại</th><th>Cách</th><th>IP</th><th>Thiết bị</th><th>Ghi chú</th><th></th></tr></thead><tbody>' +
-    (rows.length ? rows.map(function (r) { return '<tr class="' + (r.huy ? 'strike' : '') + '"><td class="num">' + fTimeS(r.t) + '</td><td>' + esc(r.ten || r.ma) + shBadge(sh, r) + '</td><td>' + (r.loai === 'vao' ? 'Vào' : 'Ra') + '</td><td><span class="badge ' + (r.cach === 'wifi' ? 'ok' : r.cach === 'qr' ? '' : 'no') + '">' + CACH[r.cach] + '</span></td><td class="ipbox">' + esc(r.ip || '') + (r.ip && ipDdOf(r.ip) ? '<div class="small" style="font-family:inherit">' + esc(ipDdOf(r.ip)) + '</div>' : '') + '</td><td class="small">' + esc(r.tb || '') + '</td><td class="small">' + esc(r.ghi || '') + '</td><td><button class="btn sm" data-huy="' + r.id + '" data-kp="' + (r.huy ? 1 : 0) + '">' + (r.huy ? 'Khôi phục' : 'Hủy') + '</button></td></tr>'; }).join('') : '<tr><td colspan="8" class="empty">Không có lượt chấm</td></tr>') + '</tbody></table></div></div>';
+  h += '<div class="ql-kpis">' +
+    '<div class="ql-kpi acc"><div class="ql-kpi-top"><span>Nhân sự có chấm</span>' + qlIco('ok', 16) + '</div><div class="ql-kpi-v">' + Object.keys(uniqPeople).length + '<small>/' + activeNvCnt + '</small></div><div class="ql-kpi-sub">Đang hoạt động hôm nay</div></div>' +
+    '<div class="ql-kpi"><div class="ql-kpi-top"><span>Lượt qua Wi‑Fi</span>' + qlIco('tb', 16) + '</div><div class="ql-kpi-v">' + cWifi + '</div><div class="ql-kpi-sub">Mạng văn phòng</div></div>' +
+    '<div class="ql-kpi"><div class="ql-kpi-top"><span>Lượt quét QR</span>' + qlIco('qr', 16) + '</div><div class="ql-kpi-v">' + cQr + '</div><div class="ql-kpi-sub">Trạm QR lễ tân</div></div>' +
+    '<div class="ql-kpi"><div class="ql-kpi-top"><span>Máy chấm công</span>' + qlIco('fp', 16) + '</div><div class="ql-kpi-v">' + cMay + '</div><div class="ql-kpi-sub">Vân tay / Khuôn mặt</div></div>' +
+  '</div>';
+  h += '<div class="card" style="padding:12px 16px"><div class="row" style="gap:8px;flex-wrap:wrap">' +
+    '<input id="f-ma" type="text" value="' + esc(fn.ma) + '" placeholder="Lọc mã NV…" style="max-width:130px">' +
+    '<input id="f-ten" type="text" value="' + esc(fn.ten) + '" placeholder="Lọc tên nhân viên…" style="flex:1;min-width:160px">' +
+    '<select id="f-cach" style="max-width:190px"><option value="">Tất cả cách chấm</option>' +
+      Object.keys(CACH).map(function (k) { return '<option value="' + k + '"' + (fn.cach === k ? ' selected' : '') + '>' + esc(CACH[k]) + '</option>'; }).join('') +
+    '</select>' +
+    '<input id="f-ip" type="text" value="' + esc(fn.ip) + '" placeholder="Lọc IP / chi nhánh…" style="max-width:180px">' +
+    '<select id="f-loai" style="max-width:130px"><option value="">Tất cả loại</option><option value="vao"' + (fn.loai === 'vao' ? ' selected' : '') + '>Vào</option><option value="ra"' + (fn.loai === 'ra' ? ' selected' : '') + '>Ra</option></select>' +
+    '<button type="button" class="btn sm" id="f-clr" hidden>Xóa lọc</button>' +
+  '</div></div>';
+  h += '<div id="ngay-sum-wrap"></div>';
+  h += '<div id="ngay-det-wrap"></div>';
   h += '<div class="card"><h3 style="font-size:16px">Chấm bổ sung (quên chấm)</h3><div class="grid2" style="margin-top:6px"><div><label class="lbl" for="bs-nv-q">Nhân viên</label><div class="bs-ac"><input id="bs-nv-q" type="text" autocomplete="off" placeholder="Gõ tên hoặc mã NV…"><button type="button" class="bs-ac-clr" id="bs-nv-clr" title="Xóa chọn" hidden>&times;</button><input type="hidden" id="bs-ma"><div class="bs-ac-list" id="bs-nv-list" hidden></div></div></div>' +
     '<div class="grid2"><div><label class="lbl">Giờ (HH:MM)</label><input id="bs-gio" type="text" inputmode="numeric" placeholder="08:00"></div><div><label class="lbl">Loại</label><select id="bs-loai"><option value="vao">Vào</option><option value="ra">Ra</option></select></div></div></div>' +
     '<label class="lbl">Lý do (bắt buộc)</label><input id="bs-ghi" type="text" placeholder="VD: Quên chấm, đã xác nhận với trưởng phòng"><div style="margin-top:10px"><button class="btn pri" id="bs-go"' + (d.nv.length ? '' : ' disabled') + '>Thêm lượt cho ngày ' + esc(QL.ngay) + '</button></div></div>';
   $('#body').innerHTML = h;
+  function nvNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+  function cachBadge(c) {
+    var cls = c === 'wifi' ? 'wifi' : c === 'qr' ? 'qr' : c === 'may' ? 'may' : 'no';
+    return '<span class="badge ' + cls + '">' + esc(CACH[c] || c) + '</span>';
+  }
+  function renderNgayTables() {
+    var fMa = nvNorm(fn.ma).trim(), fTen = nvNorm(fn.ten).trim(), fCach = fn.cach, fIp = nvNorm(fn.ip).trim(), fLoai = fn.loai;
+    var hasFilter = !!(fMa || fTen || fCach || fIp || fLoai);
+    if ($('#f-clr')) $('#f-clr').hidden = !hasFilter;
+    var fRows = hasFilter ? rows.filter(function (r) {
+      if (fMa && nvNorm(r.ma).indexOf(fMa) < 0) return false;
+      if (fTen && nvNorm(r.ten || r.ma).indexOf(fTen) < 0) return false;
+      if (fCach && r.cach !== fCach) return false;
+      if (fLoai && r.loai !== fLoai) return false;
+      if (fIp) {
+        var ipText = nvNorm((r.ip || '') + ' ' + (r.ip ? ipDdOf(r.ip) : ''));
+        if (ipText.indexOf(fIp) < 0) return false;
+      }
+      return true;
+    }) : rows;
+    var by = {};
+    fRows.forEach(function (r) { if (r.huy) return; var o = by[r.ma] || (by[r.ma] = { ma: r.ma, ten: r.ten || r.ma, vao: null, ra: null, n: 0, cach: {} }); o.n++; o.cach[r.cach] = 1; if (r.loai === 'vao' && !o.vao) o.vao = r.t; if (r.loai === 'ra') o.ra = r.t; });
+    var sum = Object.values(by);
+    $('#ngay-sum-wrap').innerHTML = '<div class="card"><h3 style="font-size:16px;margin-bottom:8px">Tóm tắt ngày ' + esc(QL.ngay) + ' · ' + sum.length + '/' + activeNvCnt + ' người có chấm' + (hasFilter ? ' <span class="muted small">(đang lọc)</span>' : '') + '</h3><div class="tblw"><table><thead><tr><th>Mã</th><th>Họ tên</th><th class="num">Vào đầu tiên</th><th class="num">Ra cuối cùng</th><th class="num">Số lượt</th><th>Cách chấm</th></tr></thead><tbody>' +
+      (sum.length ? sum.map(function (o) { return '<tr><td><span class="ql-chip-code">' + esc(o.ma) + '</span></td><td><b>' + esc(o.ten) + '</b></td><td class="num">' + (o.vao ? fTime(o.vao) : '–') + '</td><td class="num">' + (o.ra ? fTime(o.ra) : '–') + '</td><td class="num">' + o.n + '</td><td><div class="row" style="gap:4px">' + Object.keys(o.cach).map(cachBadge).join('') + '</div></td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">' + (hasFilter ? 'Không có lượt chấm khớp bộ lọc' : 'Không có lượt chấm') + '</td></tr>') + '</tbody></table></div></div>';
+    $('#ngay-det-wrap').innerHTML = '<div class="card"><h3 style="font-size:16px;margin-bottom:8px">Chi tiết từng lượt' + (hasFilter ? ' · ' + fRows.length + '/' + rows.length + ' lượt' : (rows.length ? ' · ' + rows.length + ' lượt' : '')) + '</h3><div class="tblw"><table><thead><tr><th class="num" style="text-align:left!important">Giờ</th><th>Mã NV</th><th>Nhân viên</th><th>Loại</th><th>Cách</th><th>IP / Chi nhánh</th><th>Thiết bị</th><th>Ghi chú</th><th></th></tr></thead><tbody>' +
+      (fRows.length ? fRows.map(function (r) { return '<tr class="' + (r.huy ? 'strike' : '') + '"><td class="num" style="text-align:left!important">' + fTimeS(r.t) + '</td><td><span class="ql-chip-code">' + esc(r.ma) + '</span></td><td>' + esc(r.ten || r.ma) + shBadge(sh, r) + '</td><td><span class="badge ' + (r.loai === 'vao' ? 'wifi' : 'qr') + '">' + (r.loai === 'vao' ? 'Vào' : 'Ra') + '</span></td><td>' + cachBadge(r.cach) + '</td><td>' + (r.ip ? '<span class="ql-chip-code">' + esc(r.ip) + '</span>' : '<span class="faint">–</span>') + (r.ip && ipDdOf(r.ip) ? '<div class="small muted" style="margin-top:2px">' + esc(ipDdOf(r.ip)) + '</div>' : '') + '</td><td class="small">' + esc(r.tb || '') + '</td><td class="small">' + esc(r.ghi || '') + '</td><td><button class="btn sm" data-huy="' + r.id + '" data-kp="' + (r.huy ? 1 : 0) + '">' + (r.huy ? 'Khôi phục' : 'Hủy') + '</button></td></tr>'; }).join('') : '<tr><td colspan="9" class="empty">' + (hasFilter ? 'Không có lượt chấm khớp bộ lọc' : 'Không có lượt chấm') + '</td></tr>') + '</tbody></table></div></div>';
+    $('#ngay-det-wrap').querySelectorAll('[data-huy]').forEach(function (b) { b.onclick = function () { api('/api/ql/cham', { huy: +b.getAttribute('data-huy'), khoi_phuc: b.getAttribute('data-kp') === '1' }).then(function (j) { after(j, 'Đã cập nhật lượt chấm.'); }); }; });
+  }
+  renderNgayTables();
+  $('#f-ma').oninput = function () { fn.ma = this.value; renderNgayTables(); };
+  $('#f-ten').oninput = function () { fn.ten = this.value; renderNgayTables(); };
+  $('#f-cach').onchange = function () { fn.cach = this.value; renderNgayTables(); };
+  $('#f-ip').oninput = function () { fn.ip = this.value; renderNgayTables(); };
+  $('#f-loai').onchange = function () { fn.loai = this.value; renderNgayTables(); };
+  $('#f-clr').onclick = function () {
+    fn.ma = ''; fn.ten = ''; fn.cach = ''; fn.ip = ''; fn.loai = '';
+    $('#f-ma').value = ''; $('#f-ten').value = ''; $('#f-cach').value = ''; $('#f-ip').value = ''; $('#f-loai').value = '';
+    renderNgayTables();
+  };
   function goDay(v) { if (parseDMY(v) === null) return say('Ngày dạng dd/mm/yyyy.', 'err'); QL.ngay = v; qlLoad(); }
   $('#prev').onclick = function () { goDay(shiftDay(QL.ngay, -1)); };
   $('#next').onclick = function () { goDay(shiftDay(QL.ngay, 1)); };
   $('#today').onclick = function () { QL.ngay = null; qlLoad(); };
   $('#ngay').onkeydown = function (e) { if (e.key === 'Enter') goDay(this.value.trim()); };
   $('#csv').onclick = function () { var v = $('#thang').value.trim(); if (!/^\d{2}\/\d{4}$/.test(v)) return say('Tháng dạng mm/yyyy.', 'err'); location.href = '/api/ql/xuat?thang=' + encodeURIComponent(v); };
-  $('#body').querySelectorAll('[data-huy]').forEach(function (b) { b.onclick = function () { api('/api/ql/cham', { huy: +b.getAttribute('data-huy'), khoi_phuc: b.getAttribute('data-kp') === '1' }).then(function (j) { after(j, 'Đã cập nhật lượt chấm.'); }); }; });
-  function nvNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
   var nvInput = $('#bs-nv-q'), nvHid = $('#bs-ma'), nvList = $('#bs-nv-list'), nvClr = $('#bs-nv-clr'), nvIdx = -1, nvMatches = [];
   function nvRenderList(qStr) {
     var kq = nvNorm(qStr).trim();
@@ -4017,130 +4159,314 @@ function shBadge(sh, r) {
   var others = sh[r.may].filter(function (o) { return o.ma !== r.ma; }).map(function (o) { return o.ten; });
   return others.length ? '<div><span class="badge err" title="Điện thoại này cũng đã dùng cho: ' + esc(others.join(', ')) + '">Máy dùng chung với ' + esc(others.join(', ')) + '</span></div>' : '';
 }
-function tabMc() {
+function tabMcHtml() {
   var d = QL.d, list = d.may_chung;
   var h = '<div class="card"><h3 style="font-size:16px">Điện thoại dùng cho nhiều nhân viên</h3><p class="muted small">Mỗi trình duyệt trên điện thoại có một <b>mã máy</b> riêng, đăng xuất không mất. Khi cùng một máy đăng nhập hoặc chấm công cho từ 2 nhân viên trở lên, máy đó hiện ở đây. Thường gặp: một người cầm máy chấm hộ người khác; hoặc trường hợp hợp lệ như kế toán dùng máy mình để thử, nhân viên mượn máy khi điện thoại hỏng – kiểm tra xong bấm <b>Đã kiểm tra</b>.</p></div>';
   if (!list.length) h += '<div class="card"><div class="empty">Chưa phát hiện điện thoại nào dùng cho nhiều nhân viên.</div></div>';
   list.forEach(function (x) {
-    h += '<div class="card mc' + (x.bo_qua ? ' ok' : '') + '"><div class="row" style="justify-content:space-between"><div><b>' + esc(x.nhan || 'Thiết bị') + '</b> <span class="ipbox">· mã máy ' + esc(x.may.slice(0, 6)) + '</span>' + (x.may === d.may_toi ? ' <span class="badge">máy bạn đang dùng</span>' : '') + '</div>' +
+    h += '<div class="card mc' + (x.bo_qua ? ' ok' : '') + '"><div class="row" style="justify-content:space-between"><div><b>' + esc(x.nhan || 'Thiết bị') + '</b> <span class="ql-chip-code">mã ' + esc(x.may.slice(0, 6)) + '</span>' + (x.may === d.may_toi ? ' <span class="badge">máy bạn đang dùng</span>' : '') + '</div>' +
       (x.bo_qua ? '<span class="badge ok">Đã kiểm tra ' + fDate(x.bo_qua.t) + (x.bo_qua.ghi ? ': ' + esc(x.bo_qua.ghi) : '') + '</span>' : '<span class="badge err">Cần kiểm tra</span>') + '</div>' +
-      '<div class="tblw" style="margin-top:8px"><table><thead><tr><th>Nhân viên</th><th>Lần đầu trên máy này</th><th>Lần gần nhất</th><th>Số lần đăng nhập</th><th>Số lượt chấm</th></tr></thead><tbody>' +
+      '<div class="tblw" style="margin-top:8px"><table><thead><tr><th>Nhân viên</th><th class="num">Lần đầu trên máy này</th><th class="num">Lần gần nhất</th><th class="num">Số lần đăng nhập</th><th class="num">Số lượt chấm</th></tr></thead><tbody>' +
       x.nv.map(function (o) { return '<tr><td>' + esc(o.ma + ' – ' + o.ten) + '</td><td class="num">' + fTime(o.first) + ' ' + fDate(o.first) + '</td><td class="num">' + fTime(o.last) + ' ' + fDate(o.last) + '</td><td class="num">' + o.so_dn + '</td><td class="num">' + o.so_cham + '</td></tr>'; }).join('') +
       '</tbody></table></div><div class="row" style="margin-top:10px">' +
       (x.bo_qua ? '<button class="btn sm" data-bl="' + esc(x.may) + '">Theo dõi lại</button>' : '<input type="text" id="g-' + esc(x.may) + '" placeholder="Ghi chú (vd: máy kế toán dùng để thử)" style="max-width:340px"><button class="btn sm" data-bq="' + esc(x.may) + '">Đã kiểm tra</button>') + '</div></div>';
   });
-  $('#body').innerHTML = h;
+  return h;
+}
+function bindMcEvents() {
   $('#body').querySelectorAll('[data-bq]').forEach(function (b) { b.onclick = function () { var m = b.getAttribute('data-bq'); api('/api/ql/may', { may: m, ghi: $('#g-' + m).value }).then(function (j) { after(j, 'Đã đánh dấu đã kiểm tra.'); }); }; });
   $('#body').querySelectorAll('[data-bl]').forEach(function (b) { b.onclick = function () { api('/api/ql/may', { may: b.getAttribute('data-bl'), bat_lai: true }).then(function (j) { after(j, 'Đã theo dõi lại máy này.'); }); }; });
 }
 function tabNv() {
   var d = Object.assign({}, QL.d, { nv: QL.d.nv.filter(function (x) { return qlInCty(x.ma); }) }), multi = qlCtys().length > 1;
-  var h = '<div class="card" style="border-left:4px solid var(--accent);background:var(--accent-soft)"><div style="display:flex;align-items:flex-start;gap:12px"><div style="font-size:24px;line-height:1">ℹ️</div><div><h3 style="font-size:16px;margin:0 0 4px;color:var(--accent-strong)">Nguồn dữ liệu nhân sự duy nhất (Single Source of Truth)</h3><p class="muted small" style="margin:0 0 10px;line-height:1.5">Để hồ sơ có đầy đủ công ty con, phòng ban, chức vụ, hợp đồng và lịch làm việc, <b>vui lòng tạo và quản lý nhân sự tại trang Quản trị toàn diện</b>. Dữ liệu sẽ tự động đồng bộ sang trang Chấm công này.</p><a href="/quan-tri#appnv" class="btn pri sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">Sang Trang Quản trị Nhân sự (/quan-tri) &rarr;</a></div></div></div>';
-  h += '<div class="card" style="padding:10px 14px"><details class="muted" style="font-size:13px"><summary style="cursor:pointer;font-weight:600;color:#666">Thêm nhanh kỹ thuật khẩn cấp (Không khuyến khích - chỉ dùng khi lỗi mạng)</summary><div style="margin-top:10px;padding-top:10px;border-top:1px dashed #ddd"><p class="small muted" style="margin:0 0 8px">Lưu ý: Thêm tại đây chỉ cấp tài khoản chấm công nhanh, nhân viên sẽ chưa có hồ sơ ở trang Quản trị.</p><div class="grid2" style="margin-top:4px"><div><label class="lbl">Mã nhân viên</label><input id="n-ma" type="text" autocapitalize="characters" placeholder="AB001"></div><div><label class="lbl">Họ tên</label><input id="n-ten" type="text"></div></div><div class="grid2" style="margin-top:4px"><div><label class="lbl">Mã PIN ban đầu (4–8 chữ số)</label><input id="n-pin" type="tel" inputmode="numeric" style="max-width:220px"></div><div><label class="lbl">Công ty thành viên</label><input id="n-cty" type="text" placeholder="Vd: Sách Alpha, Omega Plus..."></div></div><div style="margin-top:10px"><button class="btn sm" id="n-go">Thêm nhanh</button></div></div></details></div>';
-  h += '<div class="card"><h3 style="font-size:16px;margin-bottom:6px">Danh sách (' + d.nv.length + ')</h3><div class="tblw"><table><thead><tr><th>Mã</th><th>Họ tên</th><th>Trạng thái</th><th>Đang đăng nhập trên</th><th></th></tr></thead><tbody>' +
-    (d.nv.length ? d.nv.map(function (x) {
-      return '<tr><td>' + esc(x.ma) + '</td><td>' + esc(x.ten) + (multi && x.cty ? '<div class="muted small">' + esc(x.cty) + '</div>' : '') + '</td><td>' + (x.active ? (x.khoa ? '<span class="badge err">Tạm khóa (sai PIN)</span>' : '<span class="badge ok">Đang dùng</span>') : '<span class="badge">Đã ngừng</span>') + '</td><td class="small">' + (x.thiet_bi.length ? x.thiet_bi.map(esc).join('<br>') : '<span class="faint">Chưa đăng nhập</span>') + '</td>' +
-        '<td><div class="row" style="gap:6px"><button class="btn sm" data-a="pin" data-m="' + esc(x.ma) + '">Đặt lại PIN</button><button class="btn sm" data-a="go" data-m="' + esc(x.ma) + '">Gỡ đăng nhập</button>' + (x.khoa ? '<button class="btn sm" data-a="mo" data-m="' + esc(x.ma) + '">Mở khóa</button>' : '') + '<button class="btn sm ' + (x.active ? 'dan' : '') + '" data-a="act" data-v="' + (x.active ? 0 : 1) + '" data-m="' + esc(x.ma) + '">' + (x.active ? 'Ngừng' : 'Dùng lại') + '</button></div></td></tr>';
-    }).join('') : '<tr><td colspan="5" class="empty">Chưa có nhân viên</td></tr>') + '</tbody></table></div><p class="hint">Mỗi điện thoại/trình duyệt đăng nhập là một dòng. Trên iPhone, ứng dụng ghim ở màn hình chính và Safari tính là 2 nơi đăng nhập riêng.</p></div>';
+  var fnv = QL.fNv || (QL.fNv = { q: '', st: '' });
+  var h = '<div class="card" style="border-left:4px solid var(--accent);background:var(--accent-soft)"><div style="display:flex;align-items:flex-start;gap:12px"><div style="font-size:22px;line-height:1">ℹ️</div><div><h3 style="font-size:15.5px;margin:0 0 4px;color:var(--accent-strong)">Nguồn dữ liệu nhân sự duy nhất (Single Source of Truth)</h3><p class="muted small" style="margin:0 0 10px;line-height:1.5">Để hồ sơ có đầy đủ công ty con, phòng ban, chức vụ, hợp đồng, <b>mã chấm công (MCC)</b> và lịch làm việc, vui lòng tạo và quản lý nhân sự tại trang Quản trị toàn diện. Dữ liệu sẽ tự động đồng bộ sang đây.</p><a href="/quan-tri#appnv" class="btn pri sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">Sang Trang Quản trị Nhân sự (/quan-tri) &rarr;</a></div></div></div>';
+  h += '<div class="card" style="padding:10px 14px"><details class="muted" style="font-size:13px"><summary style="cursor:pointer;font-weight:600">Thêm nhanh kỹ thuật khẩn cấp (Không khuyến khích – chỉ dùng khi lỗi mạng)</summary><div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)"><p class="small muted" style="margin:0 0 8px">Lưu ý: Thêm tại đây chỉ cấp tài khoản chấm công nhanh, nhân viên sẽ chưa có hồ sơ ở trang Quản trị.</p><div class="grid2" style="margin-top:4px"><div><label class="lbl">Mã nhân viên</label><input id="n-ma" type="text" autocapitalize="characters" placeholder="AB001"></div><div><label class="lbl">Họ tên</label><input id="n-ten" type="text"></div></div><div class="grid2" style="margin-top:4px"><div><label class="lbl">Mã PIN ban đầu (4–8 chữ số)</label><input id="n-pin" type="tel" inputmode="numeric" style="max-width:220px"></div><div><label class="lbl">Công ty thành viên</label><input id="n-cty" type="text" placeholder="Vd: Sách Alpha, Omega Plus..."></div></div><div style="margin-top:10px"><button class="btn sm" id="n-go">Thêm nhanh</button></div></div></details></div>';
+  h += '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="font-size:16px">Danh sách nhân viên (' + d.nv.length + ')</h3><div class="row" style="gap:8px;flex-wrap:wrap"><input id="nv-q" type="text" value="' + esc(fnv.q) + '" placeholder="Tìm mã NV, tên, MCC…" style="max-width:220px"><select id="nv-st" style="max-width:190px"><option value="">Tất cả trạng thái</option><option value="no_mcc"' + (fnv.st === 'no_mcc' ? ' selected' : '') + '>Chưa gắn Mã chấm công</option><option value="khoa"' + (fnv.st === 'khoa' ? ' selected' : '') + '>Đang tạm khóa PIN</option><option value="off"' + (fnv.st === 'off' ? ' selected' : '') + '>Đã ngừng</option></select></div></div>' +
+    '<div class="tblw"><table><thead><tr><th>Mã NV</th><th>Họ tên</th><th>Mã chấm công (MCC)</th><th>Trạng thái</th><th>Đang đăng nhập trên</th><th></th></tr></thead><tbody id="nv-tbody"></tbody></table></div><p class="hint">Cột <b>Mã chấm công (MCC)</b> dùng để khớp với User ID trên máy chấm công vân tay/khuôn mặt (nếu để trống, hệ thống tự thử khớp theo Mã NV). Mỗi điện thoại/trình duyệt đăng nhập là một dòng.</p></div>';
   $('#body').innerHTML = h;
+  function nvNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+  function drawNv() {
+    var q = nvNorm(fnv.q).trim(), st = fnv.st;
+    var rows = d.nv.filter(function (x) {
+      if (st === 'no_mcc' && (!x.active || x.mcc)) return false;
+      if (st === 'khoa' && !x.khoa) return false;
+      if (st === 'off' && x.active) return false;
+      if (q && nvNorm(x.ma + ' ' + x.ten + ' ' + (x.mcc || '') + ' ' + (x.cty || '')).indexOf(q) < 0) return false;
+      return true;
+    });
+    $('#nv-tbody').innerHTML = rows.length ? rows.map(function (x) {
+      return '<tr><td><span class="ql-chip-code">' + esc(x.ma) + '</span></td><td><b>' + esc(x.ten) + '</b>' + (multi && x.cty ? '<div class="muted small">' + esc(x.cty) + '</div>' : '') + '</td><td>' + (x.mcc ? '<span class="ql-chip-code">' + esc(x.mcc) + '</span>' : '<span class="faint small">Theo Mã NV</span>') + '</td><td>' + (x.active ? (x.khoa ? '<span class="badge err">Tạm khóa (sai PIN)</span>' : '<span class="badge ok">Đang dùng</span>') : '<span class="badge">Đã ngừng</span>') + '</td><td class="small">' + (x.thiet_bi.length ? x.thiet_bi.map(esc).join('<br>') : '<span class="faint">Chưa đăng nhập</span>') + '</td>' +
+        '<td><div class="row" style="gap:6px"><button class="btn sm" data-a="pin" data-m="' + esc(x.ma) + '">Đặt lại PIN</button><button class="btn sm" data-a="go" data-m="' + esc(x.ma) + '">Gỡ đăng nhập</button>' + (x.khoa ? '<button class="btn sm" data-a="mo" data-m="' + esc(x.ma) + '">Mở khóa</button>' : '') + '<button class="btn sm ' + (x.active ? 'dan' : '') + '" data-a="act" data-v="' + (x.active ? 0 : 1) + '" data-m="' + esc(x.ma) + '">' + (x.active ? 'Ngừng' : 'Dùng lại') + '</button></div></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">Không có nhân viên phù hợp</td></tr>';
+    $('#nv-tbody').querySelectorAll('[data-a]').forEach(function (b) {
+      b.onclick = function () {
+        var ma = b.getAttribute('data-m'), a = b.getAttribute('data-a'), body = { ma: ma };
+        if (a === 'pin') { var p = window.prompt('Mã PIN mới cho ' + ma + ' (4–8 chữ số):'); if (!p) return; body.pin = p; }
+        if (a === 'go') body.go_thiet_bi = true;
+        if (a === 'mo') body.mo_khoa = true;
+        if (a === 'act') body.active = b.getAttribute('data-v') === '1';
+        api('/api/ql/nv', body).then(function (j) { after(j, 'Đã cập nhật ' + ma + '.'); });
+      };
+    });
+  }
+  drawNv();
+  $('#nv-q').oninput = function () { fnv.q = this.value; drawNv(); };
+  $('#nv-st').onchange = function () { fnv.st = this.value; drawNv(); };
   if ($('#n-go')) {
     $('#n-go').onclick = function () { api('/api/ql/nv', { ma: $('#n-ma').value, ten: $('#n-ten').value, pin: $('#n-pin').value, cty: ($('#n-cty') ? $('#n-cty').value : '') }).then(function (j) { after(j, 'Đã thêm nhân viên.'); }); };
   }
-  $('#body').querySelectorAll('[data-a]').forEach(function (b) {
-    b.onclick = function () {
-      var ma = b.getAttribute('data-m'), a = b.getAttribute('data-a'), body = { ma: ma };
-      if (a === 'pin') { var p = window.prompt('Mã PIN mới cho ' + ma + ' (4–8 chữ số):'); if (!p) return; body.pin = p; }
-      if (a === 'go') body.go_thiet_bi = true;
-      if (a === 'mo') body.mo_khoa = true;
-      if (a === 'act') body.active = b.getAttribute('data-v') === '1';
-      api('/api/ql/nv', body).then(function (j) { after(j, 'Đã cập nhật ' + ma + '.'); });
-    };
-  });
 }
 /* 22/11/2026 (1.0.4, anh): IP văn phòng theo chi nhánh / địa điểm – đặt tên mới hoặc chọn tên đã có; 1 địa điểm nhiều IP */
 function ipDdOf(ip) { var L = (QL.d && QL.d.ip_vp) || [], v6 = function (x) { return String(x).split(':').slice(0, 4).join(':').toLowerCase(); }; ip = String(ip || ''); var r = L.filter(function (x) { return x.ip === ip; })[0] || (ip.indexOf(':') >= 0 ? L.filter(function (x) { return x.ip.indexOf(':') >= 0 && v6(x.ip) === v6(ip); })[0] : null); return r && r.dd ? r.dd : ''; }
-function tabIp() {
-  var d = QL.d, names = [], grp = {}, KO = '(Chưa đặt tên địa điểm)';
-  d.ip_vp.forEach(function (r) { var k = r.dd || ''; if (k && names.indexOf(k) < 0) names.push(k); (grp[k] = grp[k] || []).push(r); });
-  names.sort(); var keys = names.concat(grp[''] ? [''] : []);
+function tabTb() {
+  var d = QL.d, names = [], KO = '(Chưa đặt tên địa điểm)';
+  d.ip_vp.forEach(function (r) { var k = r.dd || ''; if (k && names.indexOf(k) < 0) names.push(k); });
+  names.sort();
+  var onIpCnt = d.ip_vp.filter(function (r) { return r.hieu_luc; }).length;
+  var mayList = d.may_cham || [];
+  var fDd = QL.fDd || '';
+  var modeLabel = ({ wifi_hoac_qr: 'Wi‑Fi + QR + Máy chấm công', chi_wifi: 'Wi‑Fi + Máy chấm công', chi_qr: 'QR + Máy chấm công', chi_may: 'Chỉ Máy chấm công' })[d.cfg.che_do] || 'Wi‑Fi + QR + Máy chấm công';
   var dl = '<datalist id="dd-list">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
-  var row = function (r) { return '<tr><td class="ipbox">' + esc(r.ip) + '</td><td>' + (r.ip.indexOf(':') >= 0 ? 'IPv6' : 'IPv4') + '</td><td>' + (r.nguon === 'tay' ? 'Nhập tay' : 'Trang Mã QR') + '</td><td class="num small">' + fTime(r.last) + ' ' + fDate(r.last) + '</td><td>' + (r.hieu_luc ? '<span class="badge ok">Còn</span>' : '<span class="badge">Hết</span>') + '</td><td><input class="dd-in" type="text" list="dd-list" data-sua="' + esc(r.ip) + '" value="' + esc(r.dd || '') + '" placeholder="Chọn / nhập địa điểm" style="min-width:150px" aria-label="Địa điểm của IP ' + esc(r.ip) + '"></td><td><button class="btn sm" data-x="' + esc(r.ip) + '">Xóa</button></td></tr>'; };
-  var h = '<div class="card"><h3 style="font-size:16px">IP văn phòng theo chi nhánh, địa điểm</h3><p class="muted small">Lượt bấm của nhân viên được chấp nhận khi IP trùng một IP còn hiệu lực dưới đây. Mỗi chi nhánh, địa điểm có thể có nhiều IP (nhiều mạng Wi‑Fi, đổi nhà mạng). IPv4 so trùng hoàn toàn; IPv6 so theo dải mạng (4 nhóm đầu). Chỉ IP do Quản lý thêm tay mới có hiệu lực (tồn tại đến khi xóa); IP tự động từ trang Mã QR cũ đã bị vô hiệu hóa.</p>' + dl +
+  var h = '<div class="card" style="padding:12px 16px"><div class="row" style="justify-content:space-between"><div class="row"><span class="pill ' + (d.wifi ? 'ok' : 'no') + '"><span class="dot"></span>' + (d.wifi ? 'Máy này đang ở mạng văn phòng' : 'Máy này chưa ở mạng văn phòng') + '</span><span class="ql-chip-code">IP máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '</span></div><span class="small muted">Chế độ hiện tại: <b>' + esc(modeLabel) + '</b></span></div></div>';
+  h += '<div class="ql-methods">' +
+    '<div class="ql-mcard"><div class="ql-mcard-h"><span class="ql-mcard-t">' + qlIco('tb') + '1. Wi‑Fi văn phòng</span><span class="badge ' + (onIpCnt ? 'wifi' : 'no') + '">' + onIpCnt + ' IP hiệu lực</span></div><p class="muted small" style="margin:0">Nhân viên kết nối Wi‑Fi công ty và bấm Chấm vào/ra ngay trên App.</p></div>' +
+    '<div class="ql-mcard"><div class="ql-mcard-h"><span class="ql-mcard-t">' + qlIco('qr') + '2. Trạm QR lễ tân</span><span class="badge qr">QR động 30s</span></div><p class="muted small" style="margin:0">Dùng khi điện thoại không bắt được Wi‑Fi văn phòng. <a href="/tram">Mở Trạm QR →</a></p></div>' +
+    '<div class="ql-mcard"><div class="ql-mcard-h"><span class="ql-mcard-t">' + qlIco('fp') + '3. Máy chấm công</span><span class="badge ' + (mayList.length ? 'may' : '') + '">' + (mayList.length ? mayList.length + ' máy đã đồng bộ' : 'Chưa có lượt') + '</span></div><p class="muted small" style="margin:0">Vân tay / Khuôn mặt (ZKTeco) tự đồng bộ qua cầu nối LAN về máy chủ.</p></div>' +
+  '</div>';
+  h += '<div class="card"><h3 style="font-size:16px">IP Wi‑Fi văn phòng theo chi nhánh, địa điểm</h3><p class="muted small">Lượt bấm qua Wi‑Fi được chấp nhận khi trùng một IP còn hiệu lực dưới đây. IPv4 so trùng hoàn toàn; IPv6 so theo 4 nhóm đầu. Chỉ IP do Quản lý thêm tay mới có hiệu lực lâu dài.</p>' + dl +
     '<div class="ipadd"><div><label class="lbl">Chi nhánh, địa điểm</label><input id="dd-v" type="text" list="dd-list" placeholder="VD: Trụ sở Hà Nội, Kho Long Biên" maxlength="60"></div><div><label class="lbl">IP</label><input id="ip-v" type="text" placeholder="Để trống = IP của máy này (' + esc(d.ip_loai) + ')" style="max-width:260px"></div><div class="ipadd-b"><button class="btn pri" id="ip-add">Thêm IP</button></div></div>' +
     '<p class="hint" style="margin-top:6px">Gõ tên mới hoặc chọn tên đã có trong danh sách. Để trống ô IP thì thêm IP của máy đang mở trang này.</p>' +
-    (keys.length ? keys.map(function (k) { var L = grp[k], on = L.filter(function (r) { return r.hieu_luc; }).length;
-      return '<div class="ipgrp"><div class="row" style="justify-content:space-between"><h4 style="margin:0">' + esc(k || KO) + ' <span class="muted small">· ' + L.length + ' IP, ' + on + ' còn hiệu lực</span></h4>' + (k ? '<button class="btn sm" data-ren="' + esc(k) + '">Đổi tên</button>' : '') + '</div>' +
-        '<div class="tblw"><table><thead><tr><th>IP</th><th>Loại</th><th>Nguồn</th><th>Lần cuối</th><th>Hiệu lực</th><th>Địa điểm</th><th></th></tr></thead><tbody>' + L.map(row).join('') + '</tbody></table></div></div>'; }).join('')
-      : '<div class="empty" style="margin-top:10px">Chưa có IP văn phòng. Nhập tên địa điểm rồi bấm Thêm IP khi máy này đang dùng Wi-Fi văn phòng.</div>') +
-    '</div>' +
-    '<div class="card"><h3 style="font-size:16px">Mã QR chấm công</h3><p class="muted small">Mở trên một thiết bị đặt cố định ở văn phòng (điện thoại cũ, máy tính bảng, máy tính) đang dùng Wi‑Fi văn phòng. Lần đầu nhập PIN quản lý để kích hoạt, rồi đặt tên địa điểm cho thiết bị đó. Dùng khi: <b>điện thoại nhân viên không bắt được Wi‑Fi văn phòng</b> (Wi‑Fi lỗi, quá tải, đứng xa bộ phát, đang ở khu vực khác của công ty) → mở camera quét mã để chấm.</p><a class="btn" href="/tram">Mở trang Mã QR chấm công trên máy này</a></div>';
+    (d.ip_vp.length ? '<div class="row" style="justify-content:space-between;margin:14px 0 8px"><div class="row" style="gap:8px"><select id="ip-f-dd" style="max-width:260px"><option value="">Tất cả địa điểm (' + d.ip_vp.length + ' IP)</option>' + names.map(function (n) { return '<option value="' + esc(n) + '"' + (fDd === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + (d.ip_vp.some(function (r) { return !r.dd; }) ? '<option value="__none__"' + (fDd === '__none__' ? ' selected' : '') + '>' + KO + '</option>' : '') + '</select>' + (fDd && fDd !== '__none__' ? '<button class="btn sm" id="ip-ren-btn">Đổi tên địa điểm</button><span id="ip-ren-box"></span>' : '') + '</div></div><div class="tblw"><table><thead><tr><th>Chi nhánh / Địa điểm</th><th>IP</th><th>Loại</th><th>Nguồn</th><th class="num">Lần cuối</th><th>Hiệu lực</th><th></th></tr></thead><tbody id="ip-tbody"></tbody></table></div>'
+      : '<div class="empty" style="margin-top:10px">Chưa có IP văn phòng. Nhập tên địa điểm rồi bấm Thêm IP khi máy này đang dùng Wi‑Fi văn phòng.</div>') +
+    '</div>';
+  h += '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h3 style="font-size:16px">Máy chấm công (Vân tay / Khuôn mặt)</h3><p class="muted small" style="margin:4px 0 0">Dữ liệu từ máy chấm công ZKTeco trong mạng LAN được công cụ <code>AlphaBooks-ZKTeco-Bridge</code> đẩy tự động lên hệ thống.</p></div><button class="btn sm" id="tb-go-cd">Cấu hình Mã kết nối →</button></div>' +
+    '<div class="tblw"><table><thead><tr><th>Tên máy / Thiết bị</th><th class="num">Lượt hôm nay</th><th class="num">Tổng lượt đã đồng bộ</th><th class="num">Đồng bộ gần nhất</th></tr></thead><tbody>' +
+    (mayList.length ? mayList.map(function (m) { return '<tr><td><b>' + esc(m.ten) + '</b></td><td class="num">' + (m.hom_nay || 0) + '</td><td class="num">' + (m.tong || 0) + '</td><td class="num">' + fTime(m.last_t) + ' ' + fDate(m.last_t) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="empty">Chưa ghi nhận lượt đồng bộ nào từ máy chấm công.</td></tr>') +
+    '</tbody></table></div></div>';
+  h += '<div class="card"><h3 style="font-size:16px">Trạm Mã QR chấm công (/tram)</h3><p class="muted small">Mở trên một thiết bị đặt cố định ở văn phòng (điện thoại cũ, máy tính bảng, máy tính) đang dùng Wi‑Fi văn phòng. Dùng khi điện thoại nhân viên không bắt được Wi‑Fi văn phòng → mở camera trên App để quét mã.</p><a class="btn" href="/tram">Mở trang Mã QR chấm công trên máy này</a></div>';
   $('#body').innerHTML = h;
+  function drawIpRows() {
+    if (!$('#ip-tbody')) return;
+    var list = d.ip_vp.filter(function (r) {
+      if (!QL.fDd) return true;
+      if (QL.fDd === '__none__') return !r.dd;
+      return r.dd === QL.fDd;
+    });
+    $('#ip-tbody').innerHTML = list.map(function (r) {
+      return '<tr><td><input class="dd-in" type="text" list="dd-list" data-sua="' + esc(r.ip) + '" value="' + esc(r.dd || '') + '" placeholder="Chọn / nhập địa điểm" style="min-width:170px" aria-label="Địa điểm của IP ' + esc(r.ip) + '"></td><td><span class="ql-chip-code">' + esc(r.ip) + '</span></td><td>' + (r.ip.indexOf(':') >= 0 ? 'IPv6' : 'IPv4') + '</td><td>' + (r.nguon === 'tay' ? 'Nhập tay' : 'Trang Mã QR') + '</td><td class="num">' + fTime(r.last) + ' ' + fDate(r.last) + '</td><td>' + (r.hieu_luc ? '<span class="badge wifi">Còn</span>' : '<span class="badge">Hết</span>') + '</td><td><button class="btn sm" data-x="' + esc(r.ip) + '">Xóa</button></td></tr>';
+    }).join('');
+    $('#ip-tbody').querySelectorAll('[data-sua]').forEach(function (el) { el.onchange = function () { api('/api/ql/ip', { sua: el.getAttribute('data-sua'), dd: el.value.trim() }).then(function (j) { after(j, el.value.trim() ? 'Đã gắn IP vào ' + el.value.trim() + '.' : 'Đã bỏ tên địa điểm của IP.'); }); }; });
+    $('#ip-tbody').querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { api('/api/ql/ip', { xoa: b.getAttribute('data-x') }).then(function (j) { after(j, 'Đã xóa IP.'); }); }; });
+  }
+  drawIpRows();
+  if ($('#ip-f-dd')) $('#ip-f-dd').onchange = function () { QL.fDd = this.value; tabTb(); };
+  if ($('#ip-ren-btn')) $('#ip-ren-btn').onclick = function () {
+    var o = QL.fDd; $('#ip-ren-box').innerHTML = '<input id="ren-v" value="' + esc(o) + '" maxlength="60" style="max-width:220px"> <button class="btn sm pri" id="ren-ok">Lưu</button>';
+    this.remove(); $('#ren-v').focus();
+    $('#ren-ok').onclick = function () { var n = $('#ren-v').value.trim(); if (!n || n === o) return tabTb(); api('/api/ql/ip', { doi_ten: o, dd: n }).then(function (j) { QL.fDd = n; after(j, 'Đã đổi tên ' + o + ' thành ' + n + '.'); }); };
+  };
   $('#ip-add').onclick = function () { var v = $('#ip-v').value.trim(), dd = $('#dd-v').value.trim(); var b = { dd: dd }; if (v) b.ip = v; api('/api/ql/ip', b).then(function (j) { after(j, v ? 'Đã thêm IP' + (dd ? ' cho ' + dd : '') + '.' : 'Đã thêm IP của máy này' + (dd ? ' cho ' + dd : '') + '.'); }); };
-  $('#body').querySelectorAll('[data-sua]').forEach(function (el) { el.onchange = function () { api('/api/ql/ip', { sua: el.getAttribute('data-sua'), dd: el.value.trim() }).then(function (j) { after(j, el.value.trim() ? 'Đã gắn IP vào ' + el.value.trim() + '.' : 'Đã bỏ tên địa điểm của IP.'); }); }; });
-  $('#body').querySelectorAll('[data-ren]').forEach(function (b) { b.onclick = function () { var o = b.getAttribute('data-ren'), box = b.closest('.ipgrp').querySelector('h4'); box.innerHTML = '<input id="ren-v" value="' + esc(o) + '" maxlength="60" style="max-width:260px"> <button class="btn sm pri" id="ren-ok">Lưu</button>'; b.remove(); $('#ren-v').focus(); $('#ren-ok').onclick = function () { var n = $('#ren-v').value.trim(); if (!n || n === o) return tabIp(); api('/api/ql/ip', { doi_ten: o, dd: n }).then(function (j) { after(j, 'Đã đổi tên ' + o + ' thành ' + n + '.'); }); }; }; });
-  $('#body').querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { api('/api/ql/ip', { xoa: b.getAttribute('data-x') }).then(function (j) { after(j, 'Đã xóa IP.'); }); }; });
+  $('#tb-go-cd').onclick = function () { QL.tab = 'cd'; qlRender(); };
 }
-function tabTc() {
-  var d = QL.d, nvMap = {}; d.nv.forEach(function (x) { nvMap[x.ma] = x.ten; });
-  $('#body').innerHTML = '<div class="card"><h3 style="font-size:16px">Lượt bị từ chối (100 lượt gần nhất)</h3><p class="muted small">Dùng khi test: xem điện thoại nào, IP nào không được nhận là Wi-Fi văn phòng (vd iPhone bật Ẩn địa chỉ IP / Private Relay, điện thoại tự chuyển sang 4G).</p><div class="tblw"><table><thead><tr><th>Lúc</th><th>Nhân viên</th><th>IP</th><th>Thiết bị</th><th>Chi tiết</th></tr></thead><tbody>' +
-    (d.tu_choi.length ? d.tu_choi.map(function (r) { return '<tr><td class="num small">' + fTimeS(r.t) + ' ' + fDate(r.t) + '</td><td>' + esc(r.ma ? (nvMap[r.ma] || r.ma) : '') + '</td><td class="ipbox">' + esc(r.ip) + '</td><td class="small">' + esc(r.tb) + '</td><td class="small">' + esc(r.ly_do) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="empty">Chưa có lượt bị từ chối</td></tr>') + '</tbody></table></div></div>';
+function tabCb() {
+  var d = QL.d, mc = d.may_chung.filter(function (x) { return !x.bo_qua; });
+  if (!QL.cbSub) QL.cbSub = mc.length ? 'mc' : 'tc';
+  var subHtml = '<div class="ql-subtabs" role="tablist">' +
+    '<button type="button" class="ql-subtab' + (QL.cbSub === 'tc' ? ' on' : '') + '" data-cb="tc">Nhật ký từ chối &amp; chưa khớp (' + d.tu_choi.length + ')</button>' +
+    '<button type="button" class="ql-subtab' + (QL.cbSub === 'mc' ? ' on' : '') + '" data-cb="mc">Máy dùng chung (' + mc.length + ' cần xử lý / ' + d.may_chung.length + ')</button>' +
+    '</div><div id="cb-body"></div>';
+  $('#body').innerHTML = subHtml;
+  $('#body').querySelectorAll('[data-cb]').forEach(function (b) { b.onclick = function () { QL.cbSub = b.getAttribute('data-cb'); tabCb(); }; });
+  if (QL.cbSub === 'mc') {
+    $('#cb-body').innerHTML = tabMcHtml();
+    bindMcEvents();
+    return;
+  }
+  renderTcInto('#cb-body');
+}
+function renderTcInto(sel) {
+  var d = QL.d, nvMap = {}, tbs = {}, tbList = [];
+  d.nv.forEach(function (x) { nvMap[x.ma] = x.ten; });
+  d.tu_choi.forEach(function (r) { var t = String(r.tb || '').trim(); if (t && !tbs[t]) { tbs[t] = 1; tbList.push(t); } });
+  tbList.sort();
+  var ft = QL.fTc || (QL.fTc = { q: '', loai: '', tb: '', ngay: '' });
+  var keepDays = d.cfg && d.cfg.tu_choi_giu_ngay !== undefined ? String(d.cfg.tu_choi_giu_ngay) : '60';
+  $(sel).innerHTML =
+    '<div class="card"><h3 style="font-size:16px">Nhật ký từ chối &amp; chưa khớp (' + d.tu_choi.length + ' lượt gần nhất)</h3>' +
+    '<p class="muted small">Gồm lỗi Wi‑Fi/QR, đăng nhập sai và lượt đồng bộ từ <b>Máy chấm công</b> chưa khớp Mã NV / Mã chấm công (MCC). Có chống trùng nên không bị lặp lại mỗi giờ.</p>' +
+    '<details style="margin:10px 0 12px;background:var(--bg-surface-subtle);padding:10px 12px;border-radius:10px">' +
+      '<summary style="cursor:pointer;font-weight:600;font-size:13.5px">Dọn dẹp &amp; tự động xóa nhật ký cũ</summary>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">' +
+        '<label class="small" for="tc-auto">Tự động xóa log cũ hơn:</label>' +
+        '<select id="tc-auto" style="max-width:210px"' + (DEMO ? ' disabled' : '') + '>' +
+          '<option value="30"' + (keepDays === '30' ? ' selected' : '') + '>30 ngày (1 tháng)</option>' +
+          '<option value="45"' + (keepDays === '45' ? ' selected' : '') + '>45 ngày</option>' +
+          '<option value="60"' + (keepDays === '60' ? ' selected' : '') + '>60 ngày (2 tháng · mặc định)</option>' +
+          '<option value="90"' + (keepDays === '90' ? ' selected' : '') + '>90 ngày (3 tháng)</option>' +
+          '<option value="0"' + (keepDays === '0' ? ' selected' : '') + '>Tắt tự động xóa</option>' +
+        '</select>' +
+        '<div class="grow"></div>' +
+        '<button type="button" class="btn sm" id="tc-del-30"' + (DEMO ? ' disabled' : '') + '>Xóa cũ hơn 30 ngày</button>' +
+        '<button type="button" class="btn sm" id="tc-del-60"' + (DEMO ? ' disabled' : '') + '>Xóa cũ hơn 60 ngày</button>' +
+      '</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
+        '<input id="tc-del-tu" type="text" placeholder="Từ ngày (dd/mm/yyyy)" style="max-width:170px" inputmode="numeric">' +
+        '<input id="tc-del-den" type="text" placeholder="Đến ngày (dd/mm/yyyy)" style="max-width:170px" inputmode="numeric">' +
+        '<select id="tc-del-loai" style="max-width:180px">' +
+          '<option value="">Tất cả loại log</option>' +
+          '<option value="may">Chỉ máy chấm công</option>' +
+          '<option value="wifi">Chỉ Wi‑Fi / QR</option>' +
+          '<option value="dn">Chỉ đăng nhập sai / PIN</option>' +
+        '</select>' +
+        '<button type="button" class="btn sm err" id="tc-del-btn"' + (DEMO ? ' disabled' : '') + '>Xóa theo khoảng ngày</button>' +
+      '</div>' +
+    '</details>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0 12px">' +
+      '<input id="tc-q" type="text" value="' + esc(ft.q) + '" placeholder="Tìm mã, tên, IP, thiết bị, chi tiết…" style="flex:1;min-width:200px">' +
+      '<select id="tc-loai" style="max-width:190px">' +
+        '<option value="">Tất cả loại lỗi</option>' +
+        '<option value="may"' + (ft.loai === 'may' ? ' selected' : '') + '>Máy chấm công</option>' +
+        '<option value="wifi"' + (ft.loai === 'wifi' ? ' selected' : '') + '>Wi‑Fi / QR</option>' +
+        '<option value="dn"' + (ft.loai === 'dn' ? ' selected' : '') + '>Đăng nhập sai / PIN</option>' +
+      '</select>' +
+      '<select id="tc-tb" style="max-width:200px"><option value="">Tất cả thiết bị</option>' +
+        tbList.map(function (t) { return '<option value="' + esc(t) + '"' + (ft.tb === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
+      '</select>' +
+      '<input id="tc-ngay" type="text" value="' + esc(ft.ngay) + '" placeholder="Ngày (dd/mm/yyyy)…" style="max-width:160px">' +
+      '<button type="button" class="btn sm" id="tc-clr" hidden>Xóa lọc</button>' +
+      '<span class="muted small" id="tc-cnt"></span>' +
+    '</div>' +
+    '<div class="tblw"><table><thead><tr><th class="num" style="text-align:left!important">Lúc</th><th>Nhân viên / Mã máy</th><th>IP</th><th>Thiết bị</th><th>Chi tiết</th></tr></thead><tbody id="tc-body"></tbody></table></div></div>';
+
+  function tcKind(lyDo) {
+    var s = String(lyDo || '');
+    if (s.indexOf('Máy chấm công:') === 0) return 'may';
+    if (s.indexOf('Đăng nhập sai') >= 0 || s.indexOf('PIN') >= 0) return 'dn';
+    return 'wifi';
+  }
+  function tcDraw() {
+    var q = ft.q.trim().toLowerCase(), ng = ft.ngay.trim();
+    var hasF = !!(q || ft.loai || ft.tb || ng);
+    $('#tc-clr').hidden = !hasF;
+    var rows = d.tu_choi.filter(function (r) {
+      if (ft.loai && tcKind(r.ly_do) !== ft.loai) return false;
+      if (ft.tb && String(r.tb || '').trim() !== ft.tb) return false;
+      if (ng && fDate(r.t).indexOf(ng) < 0) return false;
+      if (q) {
+        var nvLabel = r.ma ? (nvMap[r.ma] ? r.ma + ' ' + nvMap[r.ma] : r.ma) : '';
+        var hay = (nvLabel + ' ' + (r.ip || '') + ' ' + (r.tb || '') + ' ' + (r.ly_do || '') + ' ' + fDate(r.t)).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+    $('#tc-cnt').textContent = hasF ? ('Đang hiện ' + rows.length + ' / ' + d.tu_choi.length + ' lượt') : (d.tu_choi.length + ' lượt');
+    $('#tc-body').innerHTML = rows.length
+      ? rows.map(function (r) {
+          var who = r.ma ? (nvMap[r.ma] ? nvMap[r.ma] + ' (' + r.ma + ')' : r.ma) : '';
+          return '<tr><td class="num" style="text-align:left!important">' + fTimeS(r.t) + ' ' + fDate(r.t) + '</td><td>' + (who ? '<span class="ql-chip-code">' + esc(who) + '</span>' : '') + '</td><td>' + (r.ip ? '<span class="ql-chip-code">' + esc(r.ip) + '</span>' : '') + '</td><td class="small">' + esc(r.tb) + '</td><td class="small">' + esc(r.ly_do) + '</td></tr>';
+        }).join('')
+      : '<tr><td colspan="5" class="empty">' + (hasF ? 'Không có lượt nào khớp bộ lọc' : 'Chưa có lượt bị từ chối') + '</td></tr>';
+  }
+  $('#tc-q').oninput = function () { ft.q = this.value; tcDraw(); };
+  $('#tc-loai').onchange = function () { ft.loai = this.value; tcDraw(); };
+  $('#tc-tb').onchange = function () { ft.tb = this.value; tcDraw(); };
+  $('#tc-ngay').oninput = function () { ft.ngay = this.value; tcDraw(); };
+  $('#tc-clr').onclick = function () {
+    ft.q = ft.loai = ft.tb = ft.ngay = '';
+    $('#tc-q').value = $('#tc-loai').value = $('#tc-tb').value = $('#tc-ngay').value = '';
+    tcDraw();
+  };
+  $('#tc-auto').onchange = function () {
+    var v = Number(this.value);
+    api('/api/ql/cfg', { tu_choi_giu_ngay: v }).then(function (j) {
+      after(j, v ? ('Đã đặt tự động xóa nhật ký cũ hơn ' + v + ' ngày.') : 'Đã tắt tự động xóa nhật ký cũ.');
+    });
+  };
+  function tcDel(payload, label) {
+    if (!confirm('Xác nhận xóa ' + label + '? Thao tác này không hoàn tác được.')) return;
+    api('/api/ql/tu-choi-xoa', payload).then(function (j) {
+      after(j, 'Đã xóa ' + (j.da_xoa || 0) + ' dòng nhật ký.');
+    });
+  }
+  $('#tc-del-30').onclick = function () { tcDel({ cu_hon_ngay: 30 }, 'nhật ký cũ hơn 30 ngày'); };
+  $('#tc-del-60').onclick = function () { tcDel({ cu_hon_ngay: 60 }, 'nhật ký cũ hơn 60 ngày'); };
+  $('#tc-del-btn').onclick = function () {
+    var tu = $('#tc-del-tu').value.trim(), den = $('#tc-del-den').value.trim(), loai = $('#tc-del-loai').value;
+    if (!tu && !den) return say('Nhập Từ ngày hoặc Đến ngày (dd/mm/yyyy).', 'err');
+    tcDel({ tu: tu, den: den, loai: loai }, 'nhật ký trong khoảng ' + (tu || 'đầu') + ' → ' + (den || 'hiện tại'));
+  };
+  tcDraw();
 }
 function tabCd() {
   var c = QL.d.cfg, L = c.lark || {};
-  var pbsSel = Array.isArray(L.pbs) ? L.pbs : ['Khổi Marketing - Alpha', 'TMĐT Alpha'];
+  var pbsSel = Array.isArray(L.pbs) ? L.pbs : ['Khối Marketing - Alpha', 'TMĐT Alpha'];
   var allPbs = (QL.d.pbs || []).slice();
   pbsSel.forEach(function (p) { if (p && allPbs.indexOf(p) < 0) allPbs.push(p); });
   var pbHtml = allPbs.length
-    ? '<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">' + allPbs.map(function (p, i) {
-        return '<label class="row" style="gap:6px;background:var(--bg2,#f6f6f4);padding:5px 10px;border-radius:8px"><input type="checkbox" class="lk-pb" value="' + esc(p) + '"' + (pbsSel.indexOf(p) >= 0 ? ' checked' : '') + '> <span>' + esc(p) + '</span></label>';
+    ? '<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">' + allPbs.map(function (p) {
+        return '<label class="row small" style="gap:6px;background:var(--bg-surface-subtle);padding:5px 10px;border-radius:8px"><input type="checkbox" class="lk-pb" value="' + esc(p) + '"' + (pbsSel.indexOf(p) >= 0 ? ' checked' : '') + '> <span>' + esc(p) + '</span></label>';
       }).join('') + '</div>'
     : '<p class="hint">Chưa có danh sách phòng ban từ hồ sơ. Nhập tên phòng ban bên dưới (cách nhau bằng dấu phẩy).</p>';
-  $('#body').innerHTML = (DEMO ? '<div class="msg inf" style="margin:0 0 12px">Bản thử dùng chung cho mọi người nên các nút ở trang này bị khóa (đổi chế độ, mã PIN, mã QR, mã kết nối, xóa dữ liệu). Khi triển khai riêng cho công ty thì dùng được đầy đủ.</div>' : '') + '<div class="card"><h3 style="font-size:16px">Cách chấm công</h3>' +
-    '<label class="lbl">Chế độ</label><select id="c-mode"><option value="wifi_hoac_qr">Wi-Fi văn phòng, hoặc quét QR khi không có Wi-Fi (khuyến nghị)</option><option value="chi_wifi">Chỉ Wi-Fi văn phòng</option><option value="chi_qr">Chỉ quét QR trên trang Mã QR chấm công</option></select>' +
-    '<label class="lbl">IP do trang Mã QR chấm công báo còn hiệu lực (giờ)</label><input id="c-gio" type="tel" inputmode="numeric" value="' + esc(c.ip_gio) + '" style="max-width:120px">' +
-    '<label class="row" style="margin-top:12px;gap:8px"><input type="checkbox" id="c-ip"' + (c.hien_ip === '1' ? ' checked' : '') + '> Hiện IP cho nhân viên (bật khi test)</label>' +
-    '<label class="lbl">Tên đơn vị</label><input id="c-ten" type="text" value="' + esc(c.ten_cty) + '">' +
-    '<div style="margin-top:12px"><button class="btn pri" id="c-go">Lưu</button></div></div>' +
-    '<div class="card"><h3 style="font-size:16px">Bản tin chấm công Lark Bot (9h sáng)</h3>' +
-    '<p class="muted small">Tự động tổng hợp tình hình chấm công theo lịch làm việc của công ty và gửi vào nhóm Lark qua Custom Bot Webhook.</p>' +
-    '<label class="row" style="margin-top:8px;gap:8px"><input type="checkbox" id="lk-bat"' + (L.bat ? ' checked' : '') + '> <b>Bật gửi bản tin tự động mỗi ngày</b></label>' +
-    '<label class="lbl">Webhook URL của Lark Custom Bot ' + (L.has_webhook ? '<span class="badge ok">Đã lưu</span>' : '<span class="badge">Chưa có</span>') + '</label>' +
-    '<input id="lk-wh" type="text" autocomplete="off" placeholder="' + esc(L.has_webhook ? 'Đã lưu (' + L.webhook_mask + ') – chỉ dán lại nếu muốn đổi' : 'https://open.larksuite.com/open-apis/bot/v2/hook/...') + '">' +
-    '<label class="lbl">Secret (Signature verification – tùy chọn) ' + (L.has_secret ? '<span class="badge ok">Đã bật</span>' : '') + '</label>' +
-    '<div class="row" style="gap:10px"><input id="lk-sec" type="password" autocomplete="new-password" placeholder="' + (L.has_secret ? 'Đã lưu Secret – để trống nếu giữ nguyên' : 'Dán Secret nếu bạn bật Signature verification trên Lark') + '" style="flex:1">' +
-    (L.has_secret ? '<label class="row small" style="gap:5px"><input type="checkbox" id="lk-xsec"> Xóa Secret</label>' : '') + '</div>' +
-    '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px">' +
-      '<div><label class="lbl">Giờ gửi (giờ VN)</label><input id="lk-gio" type="time" value="' + esc(L.gio || '09:00') + '" style="max-width:140px"></div>' +
-      '<div><label class="lbl">Du di đi muộn (phút)</label><input id="lk-tol" type="number" min="0" max="120" value="' + esc(L.tol != null ? L.tol : 0) + '" style="max-width:120px"></div>' +
-    '</div>' +
-    '<label class="lbl">Phòng ban áp dụng</label>' + pbHtml +
-    '<label class="lbl" style="margin-top:12px">Loại trừ khỏi bản tin <span class="muted small">(Quản lý / nhân sự đặc biệt không cần nhắc tên)</span></label>' +
-    '<input id="lk-ms" type="text" placeholder="Tìm nhanh theo tên hoặc mã NV..." style="max-width:280px;margin-bottom:6px">' +
-    '<div id="lk-mien" class="row" style="flex-wrap:wrap;gap:8px;max-height:170px;overflow:auto;padding:8px;border:1px solid var(--bd,#e5e5e0);border-radius:8px"></div>' +
-    '<div class="row" style="flex-wrap:wrap;gap:12px;margin-top:12px">' +
-      '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-cp"' + (L.hien_co_phep !== false ? ' checked' : '') + '> Hiện đi muộn có phép</label>' +
-      '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-cc"' + (L.hien_chua_cham !== false ? ' checked' : '') + '> Hiện chưa chấm công</label>' +
-      '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-ng"' + (L.hien_nghi !== false ? ' checked' : '') + '> Hiện nghỉ có đơn</label>' +
-      '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-du"' + (L.gui_khi_du !== false ? ' checked' : '') + '> Gửi tin khen khi 100% đúng giờ</label>' +
-      '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-ch"' + (L.hien_chuoi !== false ? ' checked' : '') + '> Gắn tag chuỗi đi muộn (cú đúp / hattrick)</label>' +
-    '</div>' +
-    '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Tùy chỉnh nội dung bản tin (câu chào, câu "đóng họ"...)</summary>' +
-      '<div style="margin-top:8px">' +
-        '<label class="lbl">Tiêu đề bản tin <span class="muted small">(biến: {ngay})</span></label><input id="lk-td" type="text" value="' + esc(L.tieu_de || '') + '">' +
-        '<label class="lbl">Kho câu chào đầu ngày <span class="muted small">(mỗi dòng 1 câu, bot chọn ngẫu nhiên)</span></label><textarea id="lk-chao" rows="3" style="width:100%">' + esc(L.cau_chao || '') + '</textarea>' +
-        '<label class="lbl">Kho câu "đóng họ" đi muộn <span class="muted small">(mỗi dòng 1 câu; biến: {ten}, {pb}, {phut}, {gio})</span></label><textarea id="lk-muon" rows="4" style="width:100%">' + esc(L.cau_muon || '') + '</textarea>' +
-        '<label class="lbl">Kho câu khen khi 100% đúng giờ</label><textarea id="lk-cdu" rows="2" style="width:100%">' + esc(L.cau_du || '') + '</textarea>' +
-        '<label class="lbl">Câu nhắc nhở cuối bản tin</label><input id="lk-cuoi" type="text" value="' + esc(L.cau_cuoi || '') + '">' +
-      '</div>' +
-    '</details>' +
-    '<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">' +
-      '<button class="btn pri" id="lk-save">Lưu cấu hình Lark</button>' +
-      '<button class="btn" id="lk-test">Gửi thử bản tin Lark ngay</button>' +
-    '</div><div id="lk-out" class="small" style="margin-top:8px"></div></div>' +
-    '<div class="card"><h3 style="font-size:16px">Kết nối Phần mềm quản lý nhân sự toàn diện</h3><p class="muted small">Phần mềm nhân sự dùng mã kết nối để đẩy danh sách nhân viên, mã PIN và lấy lượt chấm, đơn nghỉ về bảng công. ' + (c.ket_noi ? '<b>Đã có mã kết nối</b>' + (c.sync_at ? ' (tạo ' + fDate(+c.sync_at) + ')' : '') + '. Tạo mã mới thì mã cũ hết hiệu lực.' : 'Chưa có mã kết nối.') + '</p><button class="btn pri" id="c-key">' + (c.ket_noi ? 'Tạo mã kết nối mới' : 'Tạo mã kết nối') + '</button><div id="c-keyo"></div></div>' +
-    '<div class="card"><h3 style="font-size:16px">Bảo mật</h3><label class="lbl">Đổi mật khẩu tài khoản quản trị hệ thống quantri (từ 8 ký tự, có chữ và số)</label><div class="row"><input id="c-pin" type="password" autocomplete="new-password" style="max-width:220px"><button class="btn" id="c-pgo">Đổi mật khẩu</button></div>' +
-    '<p class="hint">Đổi mã QR bí mật: mọi mã QR cũ (kể cả ảnh chụp) hết hiệu lực ngay.</p><button class="btn" id="c-qr">Đổi mã QR bí mật</button></div>' +
+  var colLeft =
+    '<div class="card"><h3 style="font-size:16px">Cách chấm công (Wi‑Fi · QR · Máy chấm công)</h3>' +
+      '<label class="lbl">Chế độ chấm công qua App nhân viên</label><select id="c-mode">' +
+        '<option value="wifi_hoac_qr">Wi‑Fi văn phòng, quét QR, hoặc Máy chấm công (khuyến nghị)</option>' +
+        '<option value="chi_wifi">Wi‑Fi văn phòng hoặc Máy chấm công (tắt quét QR)</option>' +
+        '<option value="chi_qr">Quét QR hoặc Máy chấm công (tắt chấm Wi‑Fi)</option>' +
+        '<option value="chi_may">Chỉ Máy chấm công vân tay / khuôn mặt (khóa chấm qua App)</option>' +
+      '</select>' +
+      '<p class="hint" style="margin-top:6px">Lượt chấm vân tay / khuôn mặt từ máy chấm công ZKTeco luôn được đồng bộ song song tự động (trừ khi tắt cầu nối).</p>' +
+      '<label class="lbl">IP do Trạm QR báo còn hiệu lực (giờ)</label><input id="c-gio" type="tel" inputmode="numeric" value="' + esc(c.ip_gio) + '" style="max-width:120px">' +
+      '<label class="row" style="margin-top:12px;gap:8px"><input type="checkbox" id="c-ip"' + (c.hien_ip === '1' ? ' checked' : '') + '> Hiện IP cho nhân viên (bật khi test)</label>' +
+      '<label class="lbl">Tên đơn vị</label><input id="c-ten" type="text" value="' + esc(c.ten_cty) + '">' +
+      '<div style="margin-top:12px"><button class="btn pri" id="c-go">Lưu cài đặt</button></div></div>' +
+    '<div class="card"><h3 style="font-size:16px">Kết nối Phần mềm HRM &amp; Máy chấm công</h3>' +
+      '<p class="muted small">Mã kết nối dùng cho <b>Trang Quản trị HRM</b> và công cụ <b>AlphaBooks-ZKTeco-Bridge</b> (đẩy dữ liệu vân tay/khuôn mặt từ máy chấm công LAN). ' + (c.ket_noi ? '<b>Đã có mã kết nối</b>' + (c.sync_at ? ' (tạo ' + fDate(+c.sync_at) + ')' : '') + '. Tạo mã mới thì mã cũ hết hiệu lực.' : 'Chưa có mã kết nối.') + '</p>' +
+      '<button class="btn pri" id="c-key">' + (c.ket_noi ? 'Tạo mã kết nối mới' : 'Tạo mã kết nối') + '</button><div id="c-keyo"></div></div>' +
+    '<div class="card"><h3 style="font-size:16px">Bảo mật</h3>' +
+      '<label class="lbl">Đổi mật khẩu tài khoản quản trị hệ thống quantri (từ 8 ký tự, có chữ và số)</label><div class="row"><input id="c-pin" type="password" autocomplete="new-password" style="max-width:220px"><button class="btn" id="c-pgo">Đổi mật khẩu</button></div>' +
+      '<p class="hint">Đổi mã QR bí mật: mọi mã QR cũ (kể cả ảnh chụp) hết hiệu lực ngay.</p><button class="btn" id="c-qr">Đổi mã QR bí mật</button></div>' +
     '<div class="card"><h3 style="font-size:16px">Dữ liệu thử</h3><p class="muted small">Xóa toàn bộ lượt chấm và lượt bị từ chối (giữ nhân viên, IP, cài đặt). Dùng khi test xong muốn làm lại từ đầu.</p><div class="row"><input id="c-xoa" type="text" placeholder="Gõ XOA" style="max-width:140px"><button class="btn dan" id="c-xgo">Xóa dữ liệu chấm công</button></div></div>';
+  var colRight =
+    '<div class="card"><h3 style="font-size:16px">Bản tin chấm công Lark Bot (9h sáng)</h3>' +
+      '<p class="muted small">Tự động tổng hợp tình hình chấm công theo lịch làm việc của công ty và gửi vào nhóm Lark qua Custom Bot Webhook.</p>' +
+      '<label class="row" style="margin-top:8px;gap:8px"><input type="checkbox" id="lk-bat"' + (L.bat ? ' checked' : '') + '> <b>Bật gửi bản tin tự động mỗi ngày</b></label>' +
+      '<label class="lbl">Webhook URL của Lark Custom Bot ' + (L.has_webhook ? '<span class="badge ok">Đã lưu</span>' : '<span class="badge">Chưa có</span>') + '</label>' +
+      '<input id="lk-wh" type="text" autocomplete="off" placeholder="' + esc(L.has_webhook ? 'Đã lưu (' + L.webhook_mask + ') – chỉ dán lại nếu muốn đổi' : 'https://open.larksuite.com/open-apis/bot/v2/hook/...') + '">' +
+      '<label class="lbl">Secret (Signature verification – tùy chọn) ' + (L.has_secret ? '<span class="badge ok">Đã bật</span>' : '') + '</label>' +
+      '<div class="row" style="gap:10px"><input id="lk-sec" type="password" autocomplete="new-password" placeholder="' + (L.has_secret ? 'Đã lưu Secret – để trống nếu giữ nguyên' : 'Dán Secret nếu bạn bật Signature verification trên Lark') + '" style="flex:1">' +
+      (L.has_secret ? '<label class="row small" style="gap:5px"><input type="checkbox" id="lk-xsec"> Xóa Secret</label>' : '') + '</div>' +
+      '<div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px">' +
+        '<div><label class="lbl">Giờ gửi (giờ VN)</label><input id="lk-gio" type="time" value="' + esc(L.gio || '09:00') + '" style="max-width:140px"></div>' +
+        '<div><label class="lbl">Du di đi muộn (phút)</label><input id="lk-tol" type="number" min="0" max="120" value="' + esc(L.tol != null ? L.tol : 0) + '" style="max-width:120px"></div>' +
+      '</div>' +
+      '<label class="lbl">Phòng ban áp dụng</label>' + pbHtml +
+      '<label class="lbl" style="margin-top:12px">Loại trừ khỏi bản tin <span class="muted small">(Quản lý / nhân sự đặc biệt)</span></label>' +
+      '<input id="lk-ms" type="text" placeholder="Tìm nhanh theo tên hoặc mã NV..." style="max-width:280px;margin-bottom:6px">' +
+      '<div id="lk-mien" class="row" style="flex-wrap:wrap;gap:8px;max-height:170px;overflow:auto;padding:8px;border:1px solid var(--border-subtle);border-radius:8px"></div>' +
+      '<div class="row" style="flex-wrap:wrap;gap:12px;margin-top:12px">' +
+        '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-cp"' + (L.hien_co_phep !== false ? ' checked' : '') + '> Hiện đi muộn có phép</label>' +
+        '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-cc"' + (L.hien_chua_cham !== false ? ' checked' : '') + '> Hiện chưa chấm công</label>' +
+        '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-ng"' + (L.hien_nghi !== false ? ' checked' : '') + '> Hiện nghỉ có đơn</label>' +
+        '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-du"' + (L.gui_khi_du !== false ? ' checked' : '') + '> Gửi tin khen khi 100% đúng giờ</label>' +
+        '<label class="row small" style="gap:6px"><input type="checkbox" id="lk-ch"' + (L.hien_chuoi !== false ? ' checked' : '') + '> Gắn tag chuỗi đi muộn</label>' +
+      '</div>' +
+      '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Tùy chỉnh nội dung bản tin (câu chào, câu "đóng họ"...)</summary>' +
+        '<div style="margin-top:8px">' +
+          '<label class="lbl">Tiêu đề bản tin <span class="muted small">(biến: {ngay})</span></label><input id="lk-td" type="text" value="' + esc(L.tieu_de || '') + '">' +
+          '<label class="lbl">Kho câu chào đầu ngày <span class="muted small">(mỗi dòng 1 câu, bot chọn ngẫu nhiên)</span></label><textarea id="lk-chao" rows="3" style="width:100%">' + esc(L.cau_chao || '') + '</textarea>' +
+          '<label class="lbl">Kho câu "đóng họ" đi muộn <span class="muted small">(mỗi dòng 1 câu; biến: {ten}, {pb}, {phut}, {gio})</span></label><textarea id="lk-muon" rows="4" style="width:100%">' + esc(L.cau_muon || '') + '</textarea>' +
+          '<label class="lbl">Kho câu khen khi 100% đúng giờ</label><textarea id="lk-cdu" rows="2" style="width:100%">' + esc(L.cau_du || '') + '</textarea>' +
+          '<label class="lbl">Câu nhắc nhở cuối bản tin</label><input id="lk-cuoi" type="text" value="' + esc(L.cau_cuoi || '') + '">' +
+        '</div>' +
+      '</details>' +
+      '<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">' +
+        '<button class="btn pri" id="lk-save">Lưu cấu hình Lark</button>' +
+        '<button class="btn" id="lk-test">Gửi thử bản tin Lark ngay</button>' +
+      '</div><div id="lk-out" class="small" style="margin-top:8px"></div></div>';
+  $('#body').innerHTML = (DEMO ? '<div class="msg inf" style="margin:0 0 12px">Bản thử dùng chung cho mọi người nên các nút ở trang này bị khóa (đổi chế độ, mã PIN, mã QR, mã kết nối, xóa dữ liệu). Khi triển khai riêng cho công ty thì dùng được đầy đủ.</div>' : '') +
+    '<div class="ql-cd-grid"><div class="ql-cd-col">' + colLeft + '</div><div class="ql-cd-col">' + colRight + '</div></div>';
   $('#c-mode').value = c.che_do;
   var mienSel = {}; (Array.isArray(L.mien) ? L.mien : []).forEach(function (m) { mienSel[String(m).toUpperCase()] = true; });
   function renderMien() {
@@ -4157,7 +4483,7 @@ function tabCd() {
     if (!list.length) { box.innerHTML = '<span class="muted small">Không có nhân sự phù hợp.</span>'; return; }
     box.innerHTML = list.map(function (x) {
       var ma = String(x.ma || '').toUpperCase();
-      return '<label class="row small" style="gap:5px;background:var(--bg2,#f6f6f4);padding:4px 8px;border-radius:6px"><input type="checkbox" class="lk-m" value="' + esc(ma) + '"' + (mienSel[ma] ? ' checked' : '') + '> <span>' + esc(x.ten) + '</span></label>';
+      return '<label class="row small" style="gap:5px;background:var(--bg-surface-subtle);padding:4px 8px;border-radius:6px"><input type="checkbox" class="lk-m" value="' + esc(ma) + '"' + (mienSel[ma] ? ' checked' : '') + '> <span>' + esc(x.ten) + '</span></label>';
     }).join('');
     box.querySelectorAll('.lk-m').forEach(function (el) { el.onchange = function () { if (el.checked) mienSel[el.value] = true; else delete mienSel[el.value]; }; });
   }
@@ -4203,7 +4529,7 @@ function tabCd() {
     });
   };
   $('#c-pgo').onclick = function () { api('/api/ql/cfg', { pin_moi: $('#c-pin').value }).then(function (j) { if (j.ok) qlLogin(); else say(esc(j.loi), 'err'); }); };
-  $('#c-key').onclick = function () { if (QL.d.cfg.ket_noi && !confirmBox('Tạo mã mới thì Phần mềm nhân sự đang kết nối phải nhập lại mã. Tiếp tục?')) return; api('/api/ql/cfg', { tao_ma_ket_noi: true }).then(function (j) { if (!j.ok) return say(esc(j.loi), 'err'); $('#c-keyo').innerHTML = '<p class="small" style="margin-top:12px">Mở <b>Phần mềm quản lý nhân sự toàn diện → Chấm công → Chấm công Wi‑Fi</b>, dán 2 thông tin sau. <b>Mã chỉ hiện một lần</b> – chép ngay.</p><div class="small muted">Địa chỉ máy chủ</div><div class="keybox">' + esc(location.origin) + '</div><div class="small muted">Mã kết nối</div><div class="keybox">' + esc(j.ma_ket_noi) + '</div>'; QL.d.cfg.ket_noi = true; }); };
+  $('#c-key').onclick = function () { if (QL.d.cfg.ket_noi && !confirmBox('Tạo mã mới thì Phần mềm nhân sự và Cầu nối Máy chấm công đang kết nối phải nhập lại mã. Tiếp tục?')) return; api('/api/ql/cfg', { tao_ma_ket_noi: true }).then(function (j) { if (!j.ok) return say(esc(j.loi), 'err'); $('#c-keyo').innerHTML = '<p class="small" style="margin-top:12px">Dán 2 thông tin sau vào <b>Phần mềm quản lý nhân sự</b> hoặc file <code>config.json</code> của <b>AlphaBooks-ZKTeco-Bridge</b>. <b>Mã chỉ hiện một lần</b> – chép ngay.</p><div class="small muted">Địa chỉ máy chủ</div><div class="keybox">' + esc(location.origin) + '</div><div class="small muted">Mã kết nối</div><div class="keybox">' + esc(j.ma_ket_noi) + '</div>'; QL.d.cfg.ket_noi = true; }); };
   $('#c-qr').onclick = function () { api('/api/ql/cfg', { doi_qr: true }).then(function (j) { after(j, 'Đã đổi mã QR bí mật.'); }); };
   $('#c-xgo').onclick = function () { api('/api/ql/xoa-du-lieu', { xac_nhan: $('#c-xoa').value.trim() }).then(function (j) { after(j, 'Đã xóa dữ liệu chấm công.'); }); };
 }
