@@ -3957,10 +3957,16 @@ function qlLoad(keepMsg) {
   api('/api/trang-thai').then(function (st) {
     if (!st.ok) { app.innerHTML = '<div class="wrap"><div class="msg err">' + esc(st.loi) + '</div></div>'; return; }
     if (!st.setup) return qlSetup();
-    api('/api/ql/tong-quan' + (QL.ngay ? '?ngay=' + encodeURIComponent(QL.ngay) : '')).then(function (d) {
+    var q = '';
+    if (QL.mode && QL.mode !== 'day' && QL.tu && QL.den) q = '?tu=' + encodeURIComponent(QL.tu) + '&den=' + encodeURIComponent(QL.den);
+    else if (QL.ngay) q = '?ngay=' + encodeURIComponent(QL.ngay);
+    api('/api/ql/tong-quan' + q).then(function (d) {
       if (d._status === 401) return qlLogin();
       if (!d.ok) { app.innerHTML = '<div class="wrap"><div class="msg err">' + esc(d.loi) + '</div></div>'; return; }
-      QL.d = d; if (!QL.ngay) QL.ngay = fDate(d.ngay0);
+      QL.d = d;
+      if (!QL.mode) QL.mode = 'day';
+      if (!QL.ngay) QL.ngay = fDate(d.ngay0);
+      if (d.ngay1 != null && (!QL.tu || !QL.den)) { QL.tu = fDate(d.ngay0); QL.den = fDate(d.ngay1); }
       qlRender(keepMsg);
     });
   });
@@ -3988,26 +3994,23 @@ function qlRender(msg) {
       '<a class="ql-bm-item" href="/tram" role="menuitem">' + qlIco('qr', 15) + '<span>Trạm QR</span></a>' +
       (DEMO ? '' : '<div class="ql-bm-sep"></div><button type="button" class="ql-bm-item dan" id="lo" role="menuitem">' + qlIco('out', 15) + '<span>Đăng xuất</span></button>') +
     '</div>';
-  var header = '<header class="ql-hdr">' +
-    '<div class="ql-hdr-top">' +
-      '<div class="ql-brand-wrap" id="ql-bw">' +
-        '<button type="button" class="ql-brand" id="ql-bb" aria-haspopup="true" aria-expanded="false" title="Mở menu hệ thống (Trang Quản trị, Trạm QR, Đăng xuất)">' +
-          '<div class="ql-brand-logo"><img src="' + esc(br.logo || '/icon.svg') + '" alt="Alpha Books"></div>' +
-          '<div><div class="ql-brand-title">' + esc(d.cfg.ten_cty || br.name || 'Alpha Books') + '</div><div class="ql-brand-sub">Quản lý Chấm công</div></div>' +
-          '<span class="ql-brand-caret" aria-hidden="true">▾</span>' +
-        '</button>' +
-        brandMenu +
-      '</div>' +
-      '<span class="ql-chip ' + (d.wifi ? 'ok' : 'no') + ' ql-hdr-chip" title="IP máy này (' + esc(d.ip_loai) + '): ' + esc(d.ip) + '"><span class="dot"></span>' + (d.wifi ? 'Mạng văn phòng' : 'Ngoài mạng VP') + ' · ' + esc(d.ip) + '</span>' +
+  var header = '<header class="ql-hdr"><div class="ql-hdr-in">' +
+    '<div class="ql-brand-wrap" id="ql-bw">' +
+      '<button type="button" class="ql-brand" id="ql-bb" aria-haspopup="true" aria-expanded="false" title="Mở menu hệ thống (Trang Quản trị, Trạm QR, Đăng xuất)">' +
+        '<div class="ql-brand-logo"><img src="' + esc(br.logo || '/icon.svg') + '" alt="Alpha Books"></div>' +
+        '<div><div class="ql-brand-title">' + esc(d.cfg.ten_cty || br.name || 'Alpha Books') + '</div><div class="ql-brand-sub">Quản lý Chấm công</div></div>' +
+        '<span class="ql-brand-caret" aria-hidden="true">▾</span>' +
+      '</button>' +
+      brandMenu +
     '</div>' +
-    '<div class="ql-nav-bar"><nav class="ql-nav" aria-label="Điều hướng Quản lý">' +
+    '<nav class="ql-nav" aria-label="Điều hướng Quản lý">' +
       navItem('ngay', 'Chấm công hôm nay', 'ngay', 0, false) +
       navItem('tb', 'Phương thức & Thiết bị', 'tb', 0, false) +
       navItem('nv', 'Nhân viên & Mã máy', 'nv', d.nv.length, false) +
       navItem('cb', 'Cảnh báo & Từ chối', 'cb', warnCnt, mc.length > 0) +
       navItem('cd', 'Cài đặt & Tích hợp', 'cd', 0, false) +
-    '</nav></div>' +
-  '</header>';
+    '</nav>' +
+  '</div></header>';
   var hasAnyDevice = d.ip_vp.some(function (r) { return r.hieu_luc; }) || (d.may_cham && d.may_cham.length > 0);
   var setupBanner = (!hasAnyDevice && QL.tab === 'ngay')
     ? '<div class="alert" style="background:var(--info-soft);color:var(--info-text);border:1px solid var(--info-border)"><span><b>Chưa có IP Wi‑Fi hoặc Máy chấm công:</b> Hãy thiết lập mạng Wi‑Fi văn phòng hoặc kết nối máy chấm công để nhân viên bắt đầu chấm công.</span><button class="btn sm pri" id="go-tb">Thiết lập ngay</button></div>'
@@ -4070,10 +4073,40 @@ function tabNgay() {
   var cWifi = validRows.filter(function (r) { return r.cach === 'wifi'; }).length;
   var cQr = validRows.filter(function (r) { return r.cach === 'qr'; }).length;
   var cMay = validRows.filter(function (r) { return r.cach === 'may'; }).length;
-  var h = '<div class="card"><div class="row"><button class="btn sm" id="prev">‹</button><input id="ngay" type="text" value="' + esc(QL.ngay) + '" style="max-width:150px;text-align:center" inputmode="numeric"><button class="btn sm" id="next">›</button><button class="btn sm" id="today">Hôm nay</button><span class="muted small" style="font-weight:600">' + THU[q.wd] + '</span><div class="grow"></div>' +
-    '<input id="thang" type="text" value="' + q.m + '/' + q.y + '" style="max-width:110px;text-align:center" inputmode="numeric" aria-label="Tháng mm/yyyy"><button class="btn sm pri" id="csv">Tải CSV tháng</button></div></div>';
+  var mode = QL.mode || 'day', isRange = (d.ngay1 != null && d.ngay1 > d.ngay0);
+  function dmyToIso(s) { var m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  function isoToDmy(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function weekBounds(dmy) {
+    var t = parseDMY(dmy); if (t === null) return [dmy, dmy];
+    var dt = new Date(t), dw = (dt.getUTCDay() + 6) % 7;
+    var a = new Date(t - dw * 864e5), b = new Date(t + (6 - dw) * 864e5);
+    return [pad(a.getUTCDate()) + '/' + pad(a.getUTCMonth() + 1) + '/' + a.getUTCFullYear(), pad(b.getUTCDate()) + '/' + pad(b.getUTCMonth() + 1) + '/' + b.getUTCFullYear()];
+  }
+  function monthBounds(ym) {
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return ['01/' + pad(m) + '/' + y, pad(last) + '/' + pad(m) + '/' + y];
+  }
+  var ngayIso = dmyToIso(QL.ngay || fDate(d.ngay0)), tuIso = dmyToIso(QL.tu || fDate(d.ngay0)), denIso = dmyToIso(QL.den || fDate(d.ngay1 || d.ngay0)), curYm = (ngayIso || tuIso).slice(0, 7);
+  var modeSeg = '<div class="ql-seg" role="tablist">' +
+    [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng'], ['range', 'Khoảng']].map(function (m) {
+      return '<button type="button" class="' + (mode === m[0] ? 'on' : '') + '" data-qmode="' + m[0] + '">' + m[1] + '</button>';
+    }).join('') + '</div>';
+  var pickHtml = '';
+  if (mode === 'day') {
+    pickHtml = '<div class="ql-dpick"><button class="btn sm" id="prev" title="Ngày trước">‹</button><input id="ngay-iso" type="date" value="' + esc(ngayIso) + '" aria-label="Chọn ngày"><button class="btn sm" id="next" title="Ngày sau">›</button><button class="btn sm" id="today">Hôm nay</button><span class="ql-dow-tag">' + THU[q.wd] + '</span></div>';
+  } else if (mode === 'week') {
+    pickHtml = '<div class="ql-dpick"><button class="btn sm" id="prev" title="Tuần trước">‹</button><input id="ngay-iso" type="date" value="' + esc(tuIso) + '" title="Chọn ngày bất kỳ để xem tuần đó"><button class="btn sm" id="next" title="Tuần sau">›</button><button class="btn sm" id="today">Tuần này</button><span class="ql-dow-tag">' + esc(fDate(d.ngay0).slice(0, 5)) + ' – ' + esc(fDate(d.ngay1 || d.ngay0)) + '</span></div>';
+  } else if (mode === 'month') {
+    pickHtml = '<div class="ql-dpick"><button class="btn sm" id="prev" title="Tháng trước">‹</button><input id="thang-iso" type="month" value="' + esc(curYm) + '" aria-label="Chọn tháng"><button class="btn sm" id="next" title="Tháng sau">›</button><button class="btn sm" id="today">Tháng này</button></div>';
+  } else {
+    pickHtml = '<div class="ql-dpick"><span class="small muted">Từ</span><input id="tu-iso" type="date" value="' + esc(tuIso) + '"><span class="small muted">đến</span><input id="den-iso" type="date" value="' + esc(denIso) + '"><button class="btn sm pri" id="range-go">Xem</button></div>';
+  }
+  var h = '<div class="card ql-datecard"><div class="ql-datebar">' +
+    '<div class="ql-datebar-l">' + modeSeg + pickHtml + '</div>' +
+    '<div class="ql-datebar-r"><input id="csv-ym" type="month" value="' + esc(q.y + '-' + q.m) + '" aria-label="Tháng xuất CSV"><button class="btn sm pri" id="csv">Tải CSV tháng</button></div>' +
+  '</div></div>';
   h += '<div class="ql-kpis">' +
-    '<div class="ql-kpi acc"><div class="ql-kpi-top"><span>Nhân sự có chấm</span>' + qlIco('ok', 16) + '</div><div class="ql-kpi-v">' + Object.keys(uniqPeople).length + '<small>/' + activeNvCnt + '</small></div><div class="ql-kpi-sub">Đang hoạt động hôm nay</div></div>' +
+    '<div class="ql-kpi acc"><div class="ql-kpi-top"><span>Nhân sự có chấm</span>' + qlIco('ok', 16) + '</div><div class="ql-kpi-v">' + Object.keys(uniqPeople).length + '<small>/' + activeNvCnt + '</small></div><div class="ql-kpi-sub">' + (isRange ? 'Trong khoảng đã chọn' : 'Trong ngày ' + esc(fDate(d.ngay0))) + '</div></div>' +
     '<div class="ql-kpi"><div class="ql-kpi-top"><span>Lượt qua Wi‑Fi</span>' + qlIco('tb', 16) + '</div><div class="ql-kpi-v">' + cWifi + '</div><div class="ql-kpi-sub">Mạng văn phòng</div></div>' +
     '<div class="ql-kpi"><div class="ql-kpi-top"><span>Lượt quét QR</span>' + qlIco('qr', 16) + '</div><div class="ql-kpi-v">' + cQr + '</div><div class="ql-kpi-sub">Trạm QR lễ tân</div></div>' +
     '<div class="ql-kpi"><div class="ql-kpi-top"><span>Máy chấm công</span>' + qlIco('fp', 16) + '</div><div class="ql-kpi-v">' + cMay + '</div><div class="ql-kpi-sub">Vân tay / Khuôn mặt</div></div>' +
@@ -4115,12 +4148,13 @@ function tabNgay() {
       return true;
     }) : rows;
     var by = {};
-    fRows.forEach(function (r) { if (r.huy) return; var o = by[r.ma] || (by[r.ma] = { ma: r.ma, ten: r.ten || r.ma, vao: null, ra: null, n: 0, cach: {} }); o.n++; o.cach[r.cach] = 1; if (r.loai === 'vao' && !o.vao) o.vao = r.t; if (r.loai === 'ra') o.ra = r.t; });
+    fRows.forEach(function (r) { if (r.huy) return; var o = by[r.ma] || (by[r.ma] = { ma: r.ma, ten: r.ten || r.ma, vao: null, ra: null, n: 0, cach: {}, days: {} }); o.n++; o.cach[r.cach] = 1; o.days[fDate(r.t)] = 1; if (r.loai === 'vao' && !o.vao) o.vao = r.t; if (r.loai === 'ra') o.ra = r.t; });
     var sum = Object.values(by);
-    $('#ngay-sum-wrap').innerHTML = '<div class="card"><h3 style="font-size:16px;margin-bottom:8px">Tóm tắt ngày ' + esc(QL.ngay) + ' · ' + sum.length + '/' + activeNvCnt + ' người có chấm' + (hasFilter ? ' <span class="muted small">(đang lọc)</span>' : '') + '</h3><div class="tblw"><table><thead><tr><th>Mã</th><th>Họ tên</th><th class="num">Vào đầu tiên</th><th class="num">Ra cuối cùng</th><th class="num">Số lượt</th><th>Cách chấm</th></tr></thead><tbody>' +
-      (sum.length ? sum.map(function (o) { return '<tr><td><span class="ql-chip-code">' + esc(o.ma) + '</span></td><td><b>' + esc(o.ten) + '</b></td><td class="num">' + (o.vao ? fTime(o.vao) : '–') + '</td><td class="num">' + (o.ra ? fTime(o.ra) : '–') + '</td><td class="num">' + o.n + '</td><td><div class="row" style="gap:4px">' + Object.keys(o.cach).map(cachBadge).join('') + '</div></td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">' + (hasFilter ? 'Không có lượt chấm khớp bộ lọc' : 'Không có lượt chấm') + '</td></tr>') + '</tbody></table></div></div>';
-    $('#ngay-det-wrap').innerHTML = '<div class="card"><h3 style="font-size:16px;margin-bottom:8px">Chi tiết từng lượt' + (hasFilter ? ' · ' + fRows.length + '/' + rows.length + ' lượt' : (rows.length ? ' · ' + rows.length + ' lượt' : '')) + '</h3><div class="tblw"><table><thead><tr><th class="num" style="text-align:left!important">Giờ</th><th>Mã NV</th><th>Nhân viên</th><th>Loại</th><th>Cách</th><th>IP / Chi nhánh</th><th>Thiết bị</th><th>Ghi chú</th><th></th></tr></thead><tbody>' +
-      (fRows.length ? fRows.map(function (r) { return '<tr class="' + (r.huy ? 'strike' : '') + '"><td class="num" style="text-align:left!important">' + fTimeS(r.t) + '</td><td><span class="ql-chip-code">' + esc(r.ma) + '</span></td><td>' + esc(r.ten || r.ma) + shBadge(sh, r) + '</td><td><span class="badge ' + (r.loai === 'vao' ? 'wifi' : 'qr') + '">' + (r.loai === 'vao' ? 'Vào' : 'Ra') + '</span></td><td>' + cachBadge(r.cach) + '</td><td>' + (r.ip ? '<span class="ql-chip-code">' + esc(r.ip) + '</span>' : '<span class="faint">–</span>') + (r.ip && ipDdOf(r.ip) ? '<div class="small muted" style="margin-top:2px">' + esc(ipDdOf(r.ip)) + '</div>' : '') + '</td><td class="small">' + esc(r.tb || '') + '</td><td class="small">' + esc(r.ghi || '') + '</td><td><button class="btn sm" data-huy="' + r.id + '" data-kp="' + (r.huy ? 1 : 0) + '">' + (r.huy ? 'Khôi phục' : 'Hủy') + '</button></td></tr>'; }).join('') : '<tr><td colspan="9" class="empty">' + (hasFilter ? 'Không có lượt chấm khớp bộ lọc' : 'Không có lượt chấm') + '</td></tr>') + '</tbody></table></div></div>';
+    var sumTitle = isRange ? ('Tóm tắt từ ' + esc(fDate(d.ngay0)) + ' đến ' + esc(fDate(d.ngay1))) : ('Tóm tắt ngày ' + esc(QL.ngay));
+    $('#ngay-sum-wrap').innerHTML = '<div class="card"><h3 style="font-size:16px;margin-bottom:8px">' + sumTitle + ' · ' + sum.length + '/' + activeNvCnt + ' người có chấm' + (hasFilter ? ' <span class="muted small">(đang lọc)</span>' : '') + '</h3><div class="tblw"><table><thead><tr><th>Mã</th><th>Họ tên</th>' + (isRange ? '<th class="num">Số ngày</th>' : '<th class="num">Vào đầu tiên</th><th class="num">Ra cuối cùng</th>') + '<th class="num">Số lượt</th><th>Cách chấm</th></tr></thead><tbody>' +
+      (sum.length ? sum.map(function (o) { return '<tr><td><span class="ql-chip-code">' + esc(o.ma) + '</span></td><td><b>' + esc(o.ten) + '</b></td>' + (isRange ? '<td class="num"><b>' + Object.keys(o.days).length + '</b></td>' : '<td class="num">' + (o.vao ? fTime(o.vao) : '–') + '</td><td class="num">' + (o.ra ? fTime(o.ra) : '–') + '</td>') + '<td class="num">' + o.n + '</td><td><div class="row" style="gap:4px">' + Object.keys(o.cach).map(cachBadge).join('') + '</div></td></tr>'; }).join('') : '<tr><td colspan="' + (isRange ? 5 : 6) + '" class="empty">' + (hasFilter ? 'Không có lượt chấm khớp bộ lọc' : 'Không có lượt chấm') + '</td></tr>') + '</tbody></table></div></div>';
+    $('#ngay-det-wrap').innerHTML = '<div class="card"><h3 style="font-size:16px;margin-bottom:8px">Chi tiết từng lượt' + (hasFilter ? ' · ' + fRows.length + '/' + rows.length + ' lượt' : (rows.length ? ' · ' + rows.length + ' lượt' : '')) + '</h3><div class="tblw"><table><thead><tr>' + (isRange ? '<th>Ngày</th>' : '') + '<th class="num" style="text-align:left!important">Giờ</th><th>Mã NV</th><th>Nhân viên</th><th>Loại</th><th>Cách</th><th>IP / Chi nhánh</th><th>Thiết bị</th><th>Ghi chú</th><th></th></tr></thead><tbody>' +
+      (fRows.length ? fRows.map(function (r) { return '<tr class="' + (r.huy ? 'strike' : '') + '">' + (isRange ? '<td class="small">' + fDate(r.t) + '</td>' : '') + '<td class="num" style="text-align:left!important">' + fTimeS(r.t) + '</td><td><span class="ql-chip-code">' + esc(r.ma) + '</span></td><td>' + esc(r.ten || r.ma) + shBadge(sh, r) + '</td><td><span class="badge ' + (r.loai === 'vao' ? 'wifi' : 'qr') + '">' + (r.loai === 'vao' ? 'Vào' : 'Ra') + '</span></td><td>' + cachBadge(r.cach) + '</td><td>' + (r.ip ? '<span class="ql-chip-code">' + esc(r.ip) + '</span>' : '<span class="faint">–</span>') + (r.ip && ipDdOf(r.ip) ? '<div class="small muted" style="margin-top:2px">' + esc(ipDdOf(r.ip)) + '</div>' : '') + '</td><td class="small">' + esc(r.tb || '') + '</td><td class="small">' + esc(r.ghi || '') + '</td><td><button class="btn sm" data-huy="' + r.id + '" data-kp="' + (r.huy ? 1 : 0) + '">' + (r.huy ? 'Khôi phục' : 'Hủy') + '</button></td></tr>'; }).join('') : '<tr><td colspan="' + (isRange ? 10 : 9) + '" class="empty">' + (hasFilter ? 'Không có lượt chấm khớp bộ lọc' : 'Không có lượt chấm') + '</td></tr>') + '</tbody></table></div></div>';
     $('#ngay-det-wrap').querySelectorAll('[data-huy]').forEach(function (b) { b.onclick = function () { api('/api/ql/cham', { huy: +b.getAttribute('data-huy'), khoi_phuc: b.getAttribute('data-kp') === '1' }).then(function (j) { after(j, 'Đã cập nhật lượt chấm.'); }); }; });
   }
   renderNgayTables();
@@ -4134,12 +4168,56 @@ function tabNgay() {
     $('#f-ma').value = ''; $('#f-ten').value = ''; $('#f-cach').value = ''; $('#f-ip').value = ''; $('#f-loai').value = '';
     renderNgayTables();
   };
-  function goDay(v) { if (parseDMY(v) === null) return say('Ngày dạng dd/mm/yyyy.', 'err'); QL.ngay = v; qlLoad(); }
-  $('#prev').onclick = function () { goDay(shiftDay(QL.ngay, -1)); };
-  $('#next').onclick = function () { goDay(shiftDay(QL.ngay, 1)); };
-  $('#today').onclick = function () { QL.ngay = null; qlLoad(); };
-  $('#ngay').onkeydown = function (e) { if (e.key === 'Enter') goDay(this.value.trim()); };
-  $('#csv').onclick = function () { var v = $('#thang').value.trim(); if (!/^\d{2}\/\d{4}$/.test(v)) return say('Tháng dạng mm/yyyy.', 'err'); location.href = '/api/ql/xuat?thang=' + encodeURIComponent(v); };
+  function goDay(v) { if (parseDMY(v) === null) return say('Ngày dạng dd/mm/yyyy.', 'err'); QL.mode = 'day'; QL.ngay = v; QL.tu = QL.den = null; qlLoad(); }
+  function goRange(tu, den) { if (parseDMY(tu) === null || parseDMY(den) === null) return say('Ngày không hợp lệ.', 'err'); QL.tu = tu; QL.den = den; qlLoad(); }
+  $('#body').querySelectorAll('[data-qmode]').forEach(function (b) {
+    b.onclick = function () {
+      var m = b.getAttribute('data-qmode');
+      QL.mode = m;
+      var base = QL.ngay || fDate(d.now);
+      if (m === 'day') { QL.tu = QL.den = null; qlLoad(); }
+      else if (m === 'week') { var wb = weekBounds(base); goRange(wb[0], wb[1]); }
+      else if (m === 'month') { var mb = monthBounds(dmyToIso(base).slice(0, 7)); goRange(mb[0], mb[1]); }
+      else { var wb2 = weekBounds(base); QL.tu = QL.tu || wb2[0]; QL.den = QL.den || wb2[1]; qlRender(); }
+    };
+  });
+  if ($('#prev')) $('#prev').onclick = function () {
+    if (mode === 'day') goDay(shiftDay(QL.ngay, -1));
+    else if (mode === 'week') { var wb = weekBounds(shiftDay(QL.tu || QL.ngay, -7)); goRange(wb[0], wb[1]); }
+    else if (mode === 'month') {
+      var y = +curYm.slice(0, 4), m = +curYm.slice(5, 7) - 1; if (m < 1) { m = 12; y--; }
+      var mb = monthBounds(y + '-' + pad(m)); goRange(mb[0], mb[1]);
+    }
+  };
+  if ($('#next')) $('#next').onclick = function () {
+    if (mode === 'day') goDay(shiftDay(QL.ngay, 1));
+    else if (mode === 'week') { var wb = weekBounds(shiftDay(QL.tu || QL.ngay, 7)); goRange(wb[0], wb[1]); }
+    else if (mode === 'month') {
+      var y = +curYm.slice(0, 4), m = +curYm.slice(5, 7) + 1; if (m > 12) { m = 1; y++; }
+      var mb = monthBounds(y + '-' + pad(m)); goRange(mb[0], mb[1]);
+    }
+  };
+  if ($('#today')) $('#today').onclick = function () {
+    var td = fDate(d.now);
+    if (mode === 'day') { QL.ngay = null; qlLoad(); }
+    else if (mode === 'week') { var wb = weekBounds(td); goRange(wb[0], wb[1]); }
+    else if (mode === 'month') { var mb = monthBounds(dmyToIso(td).slice(0, 7)); goRange(mb[0], mb[1]); }
+  };
+  if ($('#ngay-iso')) $('#ngay-iso').onchange = function () {
+    var dmy = isoToDmy(this.value); if (!dmy) return;
+    if (mode === 'day') goDay(dmy);
+    else { var wb = weekBounds(dmy); goRange(wb[0], wb[1]); }
+  };
+  if ($('#thang-iso')) $('#thang-iso').onchange = function () {
+    if (!/^\d{4}-\d{2}$/.test(this.value)) return;
+    var mb = monthBounds(this.value); goRange(mb[0], mb[1]);
+  };
+  if ($('#range-go')) $('#range-go').onclick = function () {
+    var a = isoToDmy($('#tu-iso').value), b = isoToDmy($('#den-iso').value);
+    if (!a || !b) return say('Chọn đủ Từ ngày và Đến ngày.', 'err');
+    goRange(a, b);
+  };
+  $('#csv').onclick = function () { var v = $('#csv-ym').value; if (!/^\d{4}-\d{2}$/.test(v)) return say('Chọn tháng cần xuất.', 'err'); location.href = '/api/ql/xuat?thang=' + encodeURIComponent(v.slice(5, 7) + '/' + v.slice(0, 4)); };
   var nvInput = $('#bs-nv-q'), nvHid = $('#bs-ma'), nvList = $('#bs-nv-list'), nvClr = $('#bs-nv-clr'), nvIdx = -1, nvMatches = [];
   function nvRenderList(qStr) {
     var kq = nvNorm(qStr).trim();
@@ -4508,7 +4586,7 @@ function renderTcInto(sel) {
   tcDraw();
 }
 function tabCd() {
-  var c = QL.d.cfg, L = c.lark || {};
+  var d0 = QL.d, c = d0.cfg, L = c.lark || {};
   var pbsSel = Array.isArray(L.pbs) ? L.pbs : ['Khối Marketing - Alpha', 'TMĐT Alpha'];
   var allPbs = (QL.d.pbs || []).slice();
   pbsSel.forEach(function (p) { if (p && allPbs.indexOf(p) < 0) allPbs.push(p); });
@@ -4518,7 +4596,7 @@ function tabCd() {
       }).join('') + '</div>'
     : '<p class="hint">Chưa có danh sách phòng ban từ hồ sơ. Nhập tên phòng ban bên dưới (cách nhau bằng dấu phẩy).</p>';
   var colLeft =
-    '<div class="card"><h3 style="font-size:16px">Cách chấm công (Wi‑Fi · QR · Máy chấm công)</h3>' +
+    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><h3 style="font-size:16px;margin:0">Cách chấm công (Wi‑Fi · QR · Máy chấm công)</h3><span class="ql-chip ' + (d0.wifi ? 'ok' : 'no') + '" title="IP máy này (' + esc(d0.ip_loai) + '): ' + esc(d0.ip) + '"><span class="dot"></span>' + (d0.wifi ? 'Mạng văn phòng' : 'Ngoài mạng VP') + ' · ' + esc(d0.ip) + '</span></div>' +
       '<label class="lbl">Chế độ chấm công qua App nhân viên</label><select id="c-mode">' +
         '<option value="wifi_hoac_qr">Wi‑Fi văn phòng, quét QR, hoặc Máy chấm công (khuyến nghị)</option>' +
         '<option value="chi_wifi">Wi‑Fi văn phòng hoặc Máy chấm công (tắt quét QR)</option>' +

@@ -1,0 +1,68 @@
+[2026-12-16 09:22:39] Ket noi May MCC00001 (192.168.14.224:4370)...
+[2026-12-16 09:23:49] Da tai tu may: 201 nhan vien, 79073 tong luot cham trong bo nho.
+[2026-12-16 09:23:49] Loc tu 01/12/2026 den nay: 1682 luot cham.
+[2026-12-16 09:23:50] Batch 1 (500 luot): them=84, trung=0, khong_khop=50
+[2026-12-16 09:23:50] Batch 2 (500 luot): them=37, trung=40, khong_khop=50
+[2026-12-16 09:23:51] Batch 3 (500 luot): them=0, trung=89, khong_khop=50
+[2026-12-16 09:23:51] Batch 4 (182 luot): them=0, trung=34, khong_khop=50
+[2026-12-16 09:23:51] TONG KET: Da gui 1682 luot | Them moi: 121 | Bo qua trung: 163 | Loi batch: 0 | So ma chua khop: 59
+[2026-12-16 09:23:51] Chi tiet cac ma chua khop tren HRM (Ma may -> Ten tren may):
+[2026-12-16 09:23:51]   - Ma may: 18 | Ten tren may: Lê Thị Huyền Trang
+[2026-12-16 09:23:51]   - Ma may: 26 | Ten tren may: NN-26
+[2026-12-16 09:23:51]   - Ma may: 37 | Ten tren may: Trần Thị Hiên
+[2026-12-16 09:23:51]   - Ma may: 74 | Ten tren may: Dương Thu Hương
+[2026-12-16 09:23:51]   - Ma may: 87 | Ten tren may: Nguyễn Thanh Thủy
+[2026-12-16 09:23:51]   - Ma may: 91 | Ten tren may: NN-91
+[2026-12-16 09:23:51]   - Ma may: 95 | Ten tren may: Vũ Thị Thu Hà
+[2026-12-16 09:23:51]   - Ma may: 106 | Ten tren may: Ninh Thị Hương
+[2026-12-16 09:23:51]   - Ma may: 114 | Ten tren may: Nguyễn Thị Hương
+[2026-12-16 09:23:51]   - Ma may: 115 | Ten tren may: Dương Thị Thùy Chi
+[2026-12-16 09:23:51]   - Ma may: 122 | Ten tren may: Bùi Thị Cẩm Vân
+[2026-12-16 09:23:51]   - Ma may: 157 | Ten tren may: Phạm Thị Minh Thìn
+[2026-12-16 09:23:51]   - Ma may: 177 | Ten tren may: Lê Thanh Thúy
+[2026-12-16 09:23:51]   - Ma may: 195 | Ten tren may: NN-195
+[2026-12-16 09:23:51]   - Ma may: 216 | Ten tren may: NN-216
+[2026-12-16 09:23:51]   - Ma may: 239 | Ten tren may: Vũ Diệu Linh
+[2026-12-16 09:23:51]   - Ma may: 242 | Ten tren may: Nguyễn Duy Anh
+[2026-12-16 09:23:51]   - Ma may: 247 | Ten tren may: Nguyễn Hải Minh
+[2026-12-16 09:23:51]   - Ma may: 248 | Ten tren may: Đặng Thanh Loan
+[2026-12-16 09:23:51]   - Ma may: 251 | Ten tren may: Lại Thị Liên
+[2026-12-16 09:23:51]   - Ma may: 269 | Ten tren may: Bùi Kim Khuyên
+[2026-12-16 09:23:51]   - Ma may: 331 | Ten tren may: Nguyễn Như Huy
+[2026-12-16 09:23:51]   - Ma may: 335 | Ten tren may: Ngô Anh Tuấn
+[2026-12-16 09:23:51]   - Ma may: 339 | Ten tren may: Vũ Thị Dung
+[2026-12-16 09:23:51]   - Ma may: 343 | Ten tren may: Trịnh Thu Hằng
+[2026-12-16 09:23:51]   - Ma may: 387 | Ten tren may: Nguyễn Thị Hồng
+[2026-12-16 09:23:51]   - Ma may: 555 | Ten tren may: NN-555
+[2026-12-16 09:23:51]   - Ma may: 558 | Ten tren may: Nguyễn Anh Tú
+[2026-12-16 09:23:51]   - Ma may: 620 | Ten tren may: Hoàng Duy Khánh
+[2026-12-16 09:23:51]   - Ma may: 630 | Ten tren may: Vũ Thị Giang
+[2026-12-16 09:23:51]   - Ma may: 685 | Ten tren may: Đỗ Thị Yến Nhi
+[2026-12-16 09:23:51]   - Ma may: 703 | Ten tren may: Nguyễn Thị Thủy
+[2026-12-16 09:23:51]   - Ma may: 730 | Ten tren may: Đoàn Vân Anh
+[2026-12-16 09:23:51]   - Ma may: 860 | Ten tren may: Đào Thị Phương An
+[2026-12-16 09:23:51]   - Ma may: 871 | Ten tren may: Bùi Thu Hà
+[2026-12-16 09:23:51]   - Ma may: 873 | Ten tren may: Nguyễn Đức Chiến
+[2026-12-16 09:23:51]   - Ma may: 888 | Ten tren may: Vũ Thị Hương Trà
+[2026-12-16 09:23:51]   - Ma may: 892 | Ten tren may: Bùi Thị Huyền
+[2026-12-16 09:23:51]   - Ma may: 894 | Ten tren may: Lê Thị Xuyến
+[2026-12-16 09:23:51]   - Ma may: 900 | Ten tren may: NN-900
+[2026-12-16 09:23:51]   - Ma may: 911 | Ten tren may: NN-911
+[2026-12-16 09:23:51]   - Ma may: 915 | Ten tren may: NN-915
+[2026-12-16 09:23:51]   - Ma may: 917 | Ten tren may: NN-917
+[2026-12-16 09:23:51]   - Ma may: 918 | Ten tren may: NN-918
+[2026-12-16 09:23:51]   - Ma may: 929 | Ten tren may: NN-929
+[2026-12-16 09:23:51]   - Ma may: 933 | Ten tren may: NN-933
+[2026-12-16 09:23:51]   - Ma may: 934 | Ten tren may: NN-934
+[2026-12-16 09:23:51]   - Ma may: 958 | Ten tren may: NN-958
+[2026-12-16 09:23:51]   - Ma may: 966 | Ten tren may: NN-966
+[2026-12-16 09:23:51]   - Ma may: 979 | Ten tren may: NN-979
+[2026-12-16 09:23:51]   - Ma may: 981 | Ten tren may: NN-981
+[2026-12-16 09:23:51]   - Ma may: 982 | Ten tren may: NN-982
+[2026-12-16 09:23:51]   - Ma may: 987 | Ten tren may: NN-987
+[2026-12-16 09:23:51]   - Ma may: 988 | Ten tren may: NN-988
+[2026-12-16 09:23:51]   - Ma may: 989 | Ten tren may: NN-989
+[2026-12-16 09:23:51]   - Ma may: 990 | Ten tren may: NN-990
+[2026-12-16 09:23:51]   - Ma may: 997 | Ten tren may: NN-997
+[2026-12-16 09:23:51]   - Ma may: 998 | Ten tren may: NN-998
+[2026-12-16 09:23:51]   - Ma may: 999 | Ten tren may: NN-999

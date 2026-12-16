@@ -7923,27 +7923,32 @@ if (typeof module !== 'undefined') module.exports = XW;
     var hds = byHd[id] || [], cur = HRR.currentContract(hds, r), lss = byLs[id] || [];
     var dons = d.DON.filter(function (x) { return x['Mã NV'] === id; }).sort(function (a, b) { return cmp(b['Từ ngày'], a['Từ ngày']); });
     var als = alertList().filter(function (a) { return a.unitId === u.id && a.id === id; });
-    var tabs = [['info', 'Thông tin'], ['time', 'Dòng thời gian'], ['ct', 'Quá trình công tác' + (dcList(u, id).length ? ' (' + dcList(u, id).length + ')' : '')], ['hd', 'Hợp đồng (' + hds.length + ')'], ['luong', 'Lương'], ['phep', 'Nghỉ phép'], ['cc', 'Chấm công'], ['al', 'Cảnh báo (' + als.length + ')']];
-    if (window.dtProfileHtml) tabs.splice(6, 0, ['dt', 'Đào tạo (' + window.dtProfileCount(u, e) + ')']); // 12/11 17:44
+    var rel = orgRelOf(u, id, R);
+    var tabs = [['info', 'Thông tin'], ['team', 'Trực thuộc (' + rel.reports.length + ')'], ['time', 'Dòng thời gian'], ['ct', 'Quá trình công tác' + (dcList(u, id).length ? ' (' + dcList(u, id).length + ')' : '')], ['hd', 'Hợp đồng (' + hds.length + ')'], ['luong', 'Lương'], ['phep', 'Nghỉ phép'], ['cc', 'Chấm công'], ['al', 'Cảnh báo (' + als.length + ')']];
+    if (window.dtProfileHtml) tabs.splice(7, 0, ['dt', 'Đào tạo (' + window.dtProfileCount(u, e) + ')']); // 12/11 17:44
     if (window.tsProfileCard) tabs.splice(tabs.length - 1, 0, ['ts', 'Thiết bị, tài sản (' + window.tsCount(u, id) + ')']); // 16/11 anh: tab riêng trước Cảnh báo
     var h = '<div class="dr-head"><div class="avatar">' + esc(String(e['Họ và tên'] || '?').split(' ').pop().slice(0, 2)) + '</div><div style="min-width:0"><h2>' + esc(e['Họ và tên']) + '</h2><p class="muted"><span class="mono">' + esc(id) + '</span> · ' + esc(e['Chức danh công việc'] || e['Chức vụ'] || '') + ' · ' + esc(e['Phòng ban'] || '') + (isMulti() ? ' · ' + uTag(u) : '') + ' <span class="tag ' + (st === 'working' ? 'tag-ok' : st === 'maternity' ? 'tag-info' : 'tag-mute') + '">' + ST_TXT[st] + '</span></p></div>' + (st !== 'left' && !/^nam$/i.test(String(e['Giới tính'] || '').trim()) ? '<button class="btn btn-sm" data-act="np-mat" data-u="' + u.id + '" data-id="' + esc(id) + '" title="Tạo đơn nghỉ thai sản cho người này – duyệt xong, trạng thái, bảng công (TS), nhắc ngày đi làm lại tự cập nhật">' + ic('td_plus', 14) + 'Ghi nghỉ thai sản</button>' : '') + '<button class="btn btn-sm" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Sửa thông tin</button><button class="x-btn" data-dclose>Đóng</button></div>' +
       '<div class="dr-tabs">' + tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" data-dtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="dr-body">';
     if (tab === 'info') {
       var miss = missingOf(e);
       h += miss.length ? '<div class="notice warn">' + ic('info') + '<div><b>Hồ sơ còn thiếu ' + miss.length + '/' + NEED.length + ' thông tin:</b> ' + esc(miss.join(', ')) + '.<div class="link-row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Bổ sung ngay</button></div></div></div>' : '<div class="notice">' + ic('check') + '<div>Hồ sơ đủ ' + NEED.length + ' thông tin cơ bản (cần cho hợp đồng, BHXH, trả lương).</div></div>';
-      var rel = orgRelOf(u, id, R);
       var qlHtml = rel.ql ? personLink(u, rel.ql['Mã NV'], rel.ql['Họ và tên']) + ' <span class="faint">(' + esc(rel.ql['Chức danh công việc'] || rel.ql['Chức vụ'] || rel.ql['Phòng ban'] || rel.ql['Mã NV']) + ')</span>' : '<span class="faint">—</span>';
-      var repHtml = rel.reports.length
-        ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + rel.reports.map(function (x) {
-            return '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px">' +
-              personLink(u, x['Mã NV'], x['Họ và tên']) +
-              (x['Chức danh công việc'] || x['Chức vụ'] ? '<span class="faint">· ' + esc(x['Chức danh công việc'] || x['Chức vụ']) + '</span>' : '') +
-              '</span>';
-          }).join('') + '</div>'
-        : '<span class="faint">— (không quản lý trực tiếp nhân sự nào)</span>';
       h += '<div class="dr-sec"><h4>Thông tin cá nhân</h4><dl class="kv2">' + kvRows(Object.assign({}, e, hvVals(u, e['Mã NV'])), [['Mã NV'], ['Họ và tên'], ['Giới tính'], ['Ngày sinh'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Số điện thoại'], ['Email công ty'], ['Trình độ'], ['Trường ĐH/CĐ'], ['Ngành học'], ['Năm tốt nghiệp'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc']]) + '</dl></div>' +
         '<div class="dr-sec"><h4>Giấy tờ, bảo hiểm, ngân hàng <button class="btn btn-sm" data-sens style="margin-left:8px">' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></h4><dl class="kv2">' + kvRows(e, [['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1]]) + '</dl></div>' +
-        '<div class="dr-sec"><h4>Công việc &amp; Quản lý</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Quản lý trực tiếp</dt><dd>' + qlHtml + '</dd><dt>Nhân sự trực thuộc' + (rel.reports.length ? ' (' + rel.reports.length + ')' : '') + '</dt><dd>' + repHtml + '</dd><dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + accSecHtml(u, e, id, st);
+        '<div class="dr-sec"><h4>Công việc</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Quản lý trực tiếp</dt><dd>' + qlHtml + '</dd><dt>Nhân sự trực thuộc</dt><dd>' + (rel.reports.length ? '<button type="button" class="plink" data-dtab="team" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">' + rel.reports.length + ' người · Xem danh sách →</button>' : '<span class="faint">—</span>') + '</dd><dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + accSecHtml(u, e, id, st);
+    } else if (tab === 'team') {
+      var qlCard = rel.ql
+        ? '<p style="margin:0">' + personLink(u, rel.ql['Mã NV'], rel.ql['Họ và tên']) + ' <span class="muted">· ' + esc(rel.ql['Chức danh công việc'] || rel.ql['Chức vụ'] || '') + (rel.ql['Phòng ban'] ? ' · ' + esc(rel.ql['Phòng ban']) : '') + '</span></p>'
+        : '<p class="muted" style="margin:0">Chưa có quản lý trực tiếp (hoặc đang ở cấp cao nhất).</p>';
+      h += '<div class="dr-sec"><h4>Quản lý trực tiếp</h4>' + qlCard + '</div>' +
+        '<div class="dr-sec"><h4>Nhân sự trực thuộc (' + rel.reports.length + ')</h4>' +
+        (rel.reports.length
+          ? miniTable(['Mã NV', 'Họ và tên', 'Chức danh / Chức vụ', 'Phòng ban', 'Trạng thái'], rel.reports.map(function (x) {
+              var stX = HR.staffState(x, R, mat);
+              return { c: [x['Mã NV'], x['Họ và tên'], x['Chức danh công việc'] || x['Chức vụ'] || '—', x['Phòng ban'] || '—', ST_TXT[stX] || 'Đang làm'], a: 'data-act="profile" data-u="' + u.id + '" data-id="' + esc(x['Mã NV']) + '" title="Bấm để mở hồ sơ"' };
+            }))
+          : '<p class="muted" style="margin:0">Nhân sự này hiện không quản lý trực tiếp nhân sự nào.</p>') +
+        '</div>';
     } else if (tab === 'ct') {
       h += dcTabHtml(u, e, id);
     } else if (tab === 'time') {
@@ -8806,10 +8811,10 @@ if (f.view === 'cv') {
   BINDS.tochuc = function () {
     // CV Batch Checkbox Bindings
     var allCk = $('#cvAll'), delBtn = $('#cvDelBatch');
-    var cvCks = $('.cv-ck');
+    var cvCks = $$('.cv-ck');
     if (cvCks.length) {
       function updateCvBatch() {
-        var cks = $('.cv-ck:checked');
+        var cks = $$('.cv-ck:checked');
         if (delBtn) {
           delBtn.style.display = cks.length ? 'inline-flex' : 'none';
           delBtn.textContent = 'Xóa (' + cks.length + ' đã chọn)';
@@ -8830,7 +8835,7 @@ if (f.view === 'cv') {
       });
       if (delBtn) {
         delBtn.addEventListener('click', function () {
-          var cks = $('.cv-ck:checked');
+          var cks = $$('.cv-ck:checked');
           if (!cks.length) return;
           var codes = [].map.call(cks, function (el) { return el.getAttribute('data-code'); });
           var u = unitById(cks[0].getAttribute('data-u')) || (selUnits()[0] || S.units[0]);

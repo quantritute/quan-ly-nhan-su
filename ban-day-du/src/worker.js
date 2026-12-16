@@ -1796,7 +1796,7 @@ async function api(req, env, url) {
       let them = 0, trung = 0;
       if (items.length) {
         items.sort((a, b) => a.t - b.t);
-        const ex = (await db.prepare('SELECT ma, t, loai FROM cham WHERE huy = 0 AND t >= ? AND t <= ? ORDER BY t').bind(minT - 864e5, maxT + 864e5).all()).results || [];
+        const ex = (await db.prepare('SELECT id, ma, t, loai, cach FROM cham WHERE huy = 0 AND t >= ? AND t <= ? ORDER BY t').bind(minT - 864e5, maxT + 864e5).all()).results || [];
         const byDay = {}, byMaTs = {};
         for (const e of ex) {
           const dk = e.ma + '|' + isoVN(e.t);
@@ -1810,8 +1810,16 @@ async function api(req, env, url) {
           const dk = it.ma + '|' + isoVN(it.t), dl = byDay[dk] || (byDay[dk] = []);
           const minDayT = dl.reduce((m, x) => x.t < m ? x.t : m, Infinity);
           const finalLoai = it.loai === 'auto' ? (dl.length === 0 || it.t < minDayT ? 'vao' : 'ra') : it.loai;
+          if (finalLoai === 'vao' && dl.length > 0 && it.t < minDayT) {
+            for (const e of dl) {
+              if (e.id && e.loai === 'vao' && e.cach === 'may' && e.t > it.t) {
+                st.push(db.prepare("UPDATE cham SET loai = 'ra' WHERE id = ?").bind(e.id));
+                e.loai = 'ra';
+              }
+            }
+          }
           st.push(db.prepare("INSERT INTO cham (ma, t, loai, cach, ip, wifi, tb, ghi, nguoi) VALUES (?, ?, ?, 'may', ?, 0, ?, ?, 'Máy chấm công')").bind(it.ma, it.t, finalLoai, ip, it.tb, 'Đồng bộ ' + it.tb));
-          ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai }); them++;
+          ts.push(it.t); dl.push({ ma: it.ma, t: it.t, loai: finalLoai, cach: 'may' }); them++;
         }
         for (let i = 0; i < st.length; i += 80) await db.batch(st.slice(i, i + 80));
       }
@@ -2964,13 +2972,20 @@ async function api(req, env, url) {
     if (demo && (r === 'cfg' || r === 'xoa-du-lieu' || r === 'tu-choi-xoa' || (r === 'nv' && !(body.go_thiet_bi || body.mo_khoa) && req.method === 'POST'))) return bad(DEMO_NO, 403);
     if (r === 'tong-quan') {
       const ngay = String(url.searchParams.get('ngay') || '');
-      let d0 = vnDayStart(now);
-      const mm = ngay.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-      if (mm) d0 = Date.UTC(+mm[3], +mm[2] - 1, +mm[1]) - VN;
+      const tu = String(url.searchParams.get('tu') || ''), den = String(url.searchParams.get('den') || '');
+      let d0 = vnDayStart(now), d1 = d0;
+      const parseD = s => { const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) - VN : null; };
+      const pTu = parseD(tu), pDen = parseD(den), pNgay = parseD(ngay);
+      if (pTu !== null && pDen !== null) {
+        d0 = Math.min(pTu, pDen);
+        d1 = Math.min(Math.max(pTu, pDen), d0 + 61 * 864e5);
+      } else if (pNgay !== null) {
+        d0 = d1 = pNgay;
+      }
       const td0 = vnDayStart(now);
       const [nv, cham, tc, ph, mayCham] = await Promise.all([
         db.prepare('SELECT ma, ten, active, lock_until, pb, ncc, nguon, cty, mcc, (pin IS NOT NULL) AS co_pin FROM nv ORDER BY cty, ma').all(),
-        punchesBetween(db, d0, d0 + 864e5),
+        punchesBetween(db, d0, d1 + 864e5),
         db.prepare('SELECT * FROM tu_choi ORDER BY t DESC LIMIT 500').all(),
         db.prepare("SELECT ma, tb, last FROM phien WHERE vai = 'nv'").all(),
         db.prepare("SELECT COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') AS ten, MAX(t) AS last_t, COUNT(*) AS tong, SUM(CASE WHEN t >= ? AND t < ? THEN 1 ELSE 0 END) AS hom_nay FROM cham WHERE cach = 'may' AND huy = 0 GROUP BY COALESCE(NULLIF(TRIM(tb), ''), 'Máy chấm công') ORDER BY last_t DESC").bind(td0, td0 + 864e5).all()
@@ -2984,7 +2999,7 @@ async function api(req, env, url) {
       nv.results.forEach(x => { if (x.pb && String(x.pb).trim()) pbSet.add(String(x.pb).trim()); });
       Object.values(hsMap).forEach(h => { if (h && h.pb && String(h.pb).trim()) pbSet.add(String(h.pb).trim()); });
       const pbs = [...pbSet].sort((a, b) => a.localeCompare(b, 'vi'));
-      return json({ ok: true, demo, ngay0: d0, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayCham.results || [], may_toi: req.may });
+      return json({ ok: true, demo, ngay0: d0, ngay1: d1, now, ip, ip_loai: ipKind(ip), wifi: matchOffice(ip, ips), cfg: pub, pbs, nv: nv.results.map(x => ({ ...x, thiet_bi: tb[x.ma] || [], khoa: x.lock_until > now })), cham, tu_choi: tc.results, ip_vp: ips, may_chung, may_cham: mayCham.results || [], may_toi: req.may });
     }
     if (r === 'nv' && req.method === 'POST') {
       const ma = String(body.ma || '').trim().toUpperCase(), ten = String(body.ten || '').trim().slice(0, 120), cty = String(body.cty || '').trim().slice(0, 100);
