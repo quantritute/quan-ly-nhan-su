@@ -1232,7 +1232,7 @@ function loginView(st, note) {
     (note ? '<div class="msg inf">' + esc(note) + '</div>' : '') +
     (DEMO ? '<label class="lbl">Chọn nhân sự mẫu để thử</label><div class="pick" id="pick"><div class="faint small">Đang tải danh sách…</div></div>' : '') +
     '<label class="lbl" for="ma">Mã nhân viên</label><input id="ma" type="text" autocapitalize="characters" autocomplete="username" placeholder="Mã do công ty cấp">' +
-    '<label class="lbl" for="pin">Mã PIN hoặc mật khẩu</label><input id="pin" type="password" autocomplete="current-password" placeholder="Do kế toán cấp">' + // 13/11 (0.8.1): tài khoản có quyền quản trị đăng nhập bằng mật khẩu
+    '<label class="lbl" for="pin">Mã PIN hoặc mật khẩu</label><input id="pin" type="password" autocomplete="current-password" placeholder="Do Admin cấp">' + // 13/11 (0.8.1): tài khoản có quyền quản trị đăng nhập bằng mật khẩu
     '<div style="margin-top:14px"><button class="btn pri full" id="go">Đăng nhập</button></div><div id="out"></div>' +
     '<p class="hint">Chỉ cần đăng nhập một lần trên điện thoại này.</p>' +
     (DEMO ? '<p class="hint demo-dl">Bản thử: dữ liệu anh/chị thao tác (lượt chấm, đơn từ…) lưu trên máy chủ chạy thử dùng chung, tự xóa sau 14 ngày. Không nhập dữ liệu thật.</p>' : '') + '</div>' + foot() + '</div>'; // 13/11 17:45 anh chốt (câu hỏi 3)
