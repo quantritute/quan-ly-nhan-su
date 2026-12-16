@@ -2,64 +2,279 @@
   'use strict';
   var hub = window.AlphaHub = window.AlphaHub || {};
   hub.modules = hub.modules || {};
-  if (hub.modules.survey) return;
-  var surveys = [], employee, admin, current, report, focusBefore, seq = 0, bannerSeq = new WeakMap();
-  function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function request(url, method, body) { return fetch(url, { method: method || 'GET', credentials: 'same-origin', headers: body === undefined ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) { if (!d || !d.ok) throw new Error('API'); return d; }); }
-  function notice(s, type) { if (window.AlphaUX && typeof window.AlphaUX.toast === 'function') window.AlphaUX.toast(escHtml(s), type || 'info'); else window.alert(s); }
-  function style() {
-    if (document.getElementById('hub-sv-style')) return;
-    var el = document.createElement('style'); el.id = 'hub-sv-style';
-    el.textContent = '.sv-scope{--sv-bg:var(--mcard,var(--bg-surface,#fff));--sv-soft:var(--moff,var(--bg-surface-subtle,#f8f2ec));--sv-line:var(--mline,var(--border-subtle,#dfd4c8));--sv-text:var(--mtx,var(--text-primary,#251f1b));--sv-muted:var(--mmut,var(--text-muted,#6b625a));--sv-accent:var(--m,var(--alpha-orange,#d95f18));box-sizing:border-box;color:var(--sv-text);font-family:"Be Vietnam Pro",system-ui,sans-serif}.sv-scope *{box-sizing:border-box}.sv-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:19px;border:1px solid var(--sv-line);border-radius:17px;background:var(--sv-bg);margin:12px 0}.sv-banner strong{font-size:16px}.sv-banner p,.sv-muted{color:var(--sv-muted);font-size:12px;margin:5px 0}.sv-btn,.sv-secondary{padding:9px 13px;border:1px solid var(--sv-accent);border-radius:10px;background:var(--sv-accent);color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.sv-secondary{background:var(--sv-bg);color:var(--sv-text);border-color:var(--sv-line)}.sv-btn:disabled,.sv-secondary:disabled{opacity:.55;cursor:wait}.sv-overlay{position:fixed;inset:0;z-index:100040;display:grid;place-items:center;padding:16px;background:#0009}.sv-panel{width:min(760px,100%);max-height:min(91dvh,940px);overflow:auto;border:1px solid var(--sv-line);border-radius:19px;padding:23px;background:var(--sv-bg);box-shadow:0 24px 70px #0004}.sv-head{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:15px}.sv-head h2{font-size:22px;margin:0 0 5px}.sv-head p{color:var(--sv-muted);font-size:12px;margin:0}.sv-x{border:0;background:transparent;color:var(--sv-muted);font-size:27px;cursor:pointer}.sv-list{display:grid;gap:10px}.sv-card{padding:15px;border:1px solid var(--sv-line);border-radius:13px;background:var(--sv-soft)}.sv-card h3{margin:0 0 5px;font-size:15px}.sv-card p{color:var(--sv-muted);font-size:12px;margin:0 0 10px;white-space:pre-wrap}.sv-card small{display:block;color:var(--sv-muted);margin-bottom:10px}.sv-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sv-badge{display:inline-block;padding:7px 10px;border-radius:8px;background:#e8f6ef;color:#17663d;font-size:11px;font-weight:700}.sv-question{padding:16px 0;border-bottom:1px solid var(--sv-line)}.sv-question h3{font-size:14px;margin:0 0 12px}.sv-score{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px}.sv-score button{min-width:0;aspect-ratio:1;border:1px solid var(--sv-line);border-radius:9px;color:#28201d;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}.sv-score button[data-band=low]{background:#fde8e8}.sv-score button[data-band=mid]{background:#fff2cf}.sv-score button[data-band=high]{background:#dff4e5}.sv-score button[aria-pressed=true],.sv-choice[aria-pressed=true]{outline:3px solid var(--sv-accent);outline-offset:1px}.sv-scale{display:flex;justify-content:space-between;margin-top:6px;color:var(--sv-muted);font-size:10px}.sv-pills{display:flex;flex-wrap:wrap;gap:8px}.sv-choice{border:1px solid var(--sv-line);border-radius:99px;background:var(--sv-soft);color:var(--sv-text);padding:8px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}.sv-stars{display:flex;gap:5px}.sv-stars button{border:0;background:transparent;color:#d0c6ba;font-size:29px;cursor:pointer}.sv-stars button.is-on{color:#e9a329}.sv-label{display:grid;gap:6px;margin:13px 0;font-size:12px;font-weight:700}.sv-label input,.sv-label textarea,.sv-label select{width:100%;padding:10px;border:1px solid var(--sv-line);border-radius:9px;background:var(--sv-bg);color:var(--sv-text);font:inherit}.sv-label textarea{min-height:78px;resize:vertical}.sv-tabs{display:flex;gap:7px;margin-bottom:16px}.sv-tabs button{border:1px solid var(--sv-line);border-radius:9px;background:var(--sv-soft);color:var(--sv-text);padding:9px 11px;cursor:pointer}.sv-tabs button[aria-selected=true]{border-color:var(--sv-accent);color:var(--sv-accent);font-weight:700}.sv-stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sv-stat{padding:12px;border-radius:11px;background:var(--sv-soft);font-size:11px;color:var(--sv-muted)}.sv-stat strong{display:block;color:var(--sv-text);font-size:20px}.sv-bar{display:flex;overflow:hidden;height:14px;border-radius:99px;background:var(--sv-soft)}.sv-bar span{height:100%}.sv-table-wrap{overflow:auto}.sv-table{border-collapse:collapse;width:100%;font-size:12px}.sv-table td,.sv-table th{padding:9px;text-align:left;border-bottom:1px solid var(--sv-line)}.sv-editor{padding:13px;border:1px solid var(--sv-line);border-radius:11px;background:var(--sv-soft);margin:9px 0}.sv-editor .sv-label{margin:7px 0}.sv-check{display:flex;gap:8px;align-items:center;margin:13px 0;font-size:12px}.sv-check input{accent-color:var(--sv-accent)}@media(max-width:640px){.sv-overlay{align-items:end;padding:0}.sv-panel{width:100%;max-height:94dvh;border-radius:18px 18px 0 0;padding:18px 15px calc(18px + env(safe-area-inset-bottom))}.sv-banner{align-items:start;flex-direction:column}.sv-score{gap:2px}.sv-score button{font-size:11px;border-radius:6px}.sv-stat-grid{grid-template-columns:repeat(2,1fr)}}:root[data-theme=dark] .sv-scope{--sv-bg:#1e1b18;--sv-soft:#29241f;--sv-line:#443a32;--sv-text:#ece7df;--sv-muted:#b4a99d;--sv-accent:#f47830}:root[data-theme=dark] .sv-badge{background:#163b2a;color:#9ce4bb}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sv-scope{--sv-bg:#1e1b18;--sv-soft:#29241f;--sv-line:#443a32;--sv-text:#ece7df;--sv-muted:#b4a99d;--sv-accent:#f47830}:root:not([data-theme=light]) .sv-badge{background:#163b2a;color:#9ce4bb}}';
-    document.head.appendChild(el);
+  var esc = function (v) { return hub.escHtml ? hub.escHtml(v) : String(v == null ? '' : v); };
+  var toast = function (m, t) { if (hub.toast) hub.toast(m, t); else window.alert(m); };
+
+  var root = null;
+
+  function req(url, method, body) {
+    return fetch(url, {
+      method: method || 'GET', credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.ok) throw new Error(d && d.loi || 'Lỗi'); return d; }); });
   }
-  function modal(body, close) { style(); var el = document.createElement('div'); el.className = 'sv-scope sv-overlay'; el.innerHTML = '<section class="sv-panel" role="dialog" aria-modal="true">' + body + '</section>'; el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-sv-close]')) close(); }); document.body.appendChild(el); el.querySelector('button')?.focus(); return el; }
-  function dateLabel(value) { if (!value) return ''; var d = new Date(typeof value === 'number' ? value : String(value)); return Number.isFinite(d.getTime()) ? d.toLocaleDateString('vi-VN') : String(value); }
-  function getSurveys() { return request('/api/hub/surveys').then(function (d) { surveys = Array.isArray(d.list) ? d.list : []; return surveys; }); }
-  function mountHomeBanner(container) { if (!container) return Promise.resolve(); style(); var n = (bannerSeq.get(container) || 0) + 1; bannerSeq.set(container, n); return getSurveys().then(function (items) { if (bannerSeq.get(container) !== n) return; var s = items.find(function (x) { return !x.da_lam; }); if (!s) { container.replaceChildren(); return; } container.innerHTML = '<section class="sv-scope sv-banner"><div><strong>📋 Khảo sát nhanh — chỉ 30 giây</strong><p>' + escHtml(s.tieu_de || 'Chia sẻ ý kiến của bạn') + '</p></div><button type="button" class="sv-btn" data-sv-start>Tham gia ngay</button></section>'; container.onclick = function (e) { if (e.target.closest('[data-sv-start]')) openEmployeeView(s.id); }; }).catch(function () { if (bannerSeq.get(container) === n) container.replaceChildren(); }); }
-  function closeEmployeeView() { ++seq; current = null; if (employee) { employee.remove(); employee = null; } if (focusBefore && focusBefore.isConnected) focusBefore.focus(); }
-  function employeeList() { if (!employee) return; current = null; employee.querySelector('[data-sv-content]').innerHTML = surveys.length ? '<div class="sv-list">' + surveys.map(function (s, i) { return '<article class="sv-card"><h3>' + escHtml(s.tieu_de || 'Khảo sát') + '</h3><p>' + escHtml(s.mo_ta || '') + '</p><small>' + (s.an_danh ? '🔒 Ẩn danh · ' : '') + (s.den_ngay ? 'Hạn: ' + escHtml(dateLabel(s.den_ngay)) : '') + '</small>' + (s.da_lam ? '<span class="sv-badge">✓ Bạn đã hoàn thành</span>' : '<button type="button" class="sv-btn" data-sv-open="' + i + '">Tham gia ngay</button>') + '</article>'; }).join('') + '</div>' : '<p class="sv-muted">Hiện chưa có khảo sát nào.</p>'; }
-  function renderForm(s) {
-    if (!employee) return; current = s;
-    var questions = Array.isArray(s.cau_hoi) ? s.cau_hoi : [];
-    employee.querySelector('[data-sv-content]').innerHTML = '<button type="button" class="sv-secondary" data-sv-back>← Danh sách</button><h2>' + escHtml(s.tieu_de || 'Khảo sát') + '</h2><p class="sv-muted">' + escHtml(s.mo_ta || '') + '</p>' + (s.an_danh ? '<p class="sv-badge">🔒 Ẩn danh 100% — Hệ thống không lưu danh tính</p>' : '') + (s.da_lam ? '<div class="sv-card"><strong>✓ Bạn đã hoàn thành khảo sát này</strong><p>Cảm ơn bạn đã chia sẻ ý kiến.</p></div>' : '<div class="sv-question"><h3>Bạn sẵn sàng giới thiệu Alpha Books là nơi làm việc cho bạn bè hoặc đồng nghiệp ở mức nào?</h3><div class="sv-score" role="group" aria-label="Thang điểm eNPS từ 0 đến 10">' + Array.from({ length: 11 }, function (_, i) { return '<button type="button" data-sv-score="' + i + '" data-band="' + (i <= 6 ? 'low' : i <= 8 ? 'mid' : 'high') + '" aria-pressed="false">' + i + '</button>'; }).join('') + '</div><div class="sv-scale"><span>Không sẵn sàng</span><span>Rất sẵn sàng</span></div></div>' + questions.map(function (q, i) { var options = Array.isArray(q.options) ? q.options : []; return '<div class="sv-question" data-sv-question="' + i + '"><h3>' + escHtml(q.cau_hoi || q.tieu_de || 'Câu hỏi ' + (i + 1)) + '</h3>' + ((q.type || q.loai) === 'rating' ? '<div class="sv-stars" role="group" aria-label="Đánh giá từ 1 đến 5 sao">' + [1, 2, 3, 4, 5].map(function (v) { return '<button type="button" data-sv-star="' + v + '" aria-label="' + v + ' sao" aria-pressed="false">★</button>'; }).join('') + '</div>' : '<div class="sv-pills">' + options.map(function (o, k) { return '<button type="button" class="sv-choice" data-sv-choice="' + k + '" aria-pressed="false">' + escHtml(typeof o === 'object' ? o.label || o.text || o.value : o) + '</button>'; }).join('') + '</div>') + '</div>'; }).join('') + '<label class="sv-label">Góp ý thêm (tùy chọn)<textarea data-sv-feedback maxlength="1500" placeholder="Điều gì có thể tốt hơn?"></textarea></label><button type="button" class="sv-btn" data-sv-submit>Gửi khảo sát</button>');
+
+  function mountHomeBanner() { /* Không hiển thị banner Khảo sát trên Trang chủ */ }
+
+  function mountHomeNotification(taskHost) {
+    if (!taskHost || taskHost.querySelector('[data-sv-task]')) return;
+    req('/api/hub/surveys').then(function (d) {
+      if (!taskHost.isConnected || taskHost.querySelector('[data-sv-task]')) return;
+      var pending = (d.list || []).filter(function (s) { return !s.da_lam; });
+      if (!pending.length) return;
+      var first = pending[0];
+      var emptyBox = taskHost.querySelector('.nvx-empty');
+      if (emptyBox) emptyBox.remove();
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nvx-task';
+      btn.setAttribute('data-sv-task', first.id);
+      btn.innerHTML =
+        '<span class="ti warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>' +
+        '<span class="tx"><b>' + esc(first.tieu_de) + '</b><small>' + (first.an_danh ? 'Ẩn danh 100% · ' : '') + 'Khảo sát nhanh (~30 giây)</small></span>' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg>';
+      btn.addEventListener('click', function () { hub.openEmployee('survey', first.id); });
+      taskHost.appendChild(btn);
+    }).catch(function () {});
   }
-  function openEmployeeView(surveyId) {
-    if (employee) { if (surveyId != null) { var existing = surveys.find(function (s) { return String(s.id) === String(surveyId); }); if (existing) renderForm(existing); } return; }
-    focusBefore = document.activeElement; employee = modal('<div class="sv-head"><div><h2>Khảo sát nội bộ</h2><p>Ý kiến của bạn giúp môi trường làm việc tốt hơn.</p></div><button type="button" class="sv-x" data-sv-close aria-label="Đóng">×</button></div><div data-sv-content><p class="sv-muted">Đang tải khảo sát…</p></div>', closeEmployeeView);
-    employee.addEventListener('click', function (e) { var open = e.target.closest('[data-sv-open]'), score = e.target.closest('[data-sv-score]'), choice = e.target.closest('[data-sv-choice]'), star = e.target.closest('[data-sv-star]'); if (open) { renderForm(surveys[Number(open.dataset.svOpen)]); return; } if (e.target.closest('[data-sv-back]')) { employeeList(); return; } if (score) { employee.querySelectorAll('[data-sv-score]').forEach(function (b) { b.setAttribute('aria-pressed', b === score); }); return; } if (choice) { choice.parentElement.querySelectorAll('[data-sv-choice]').forEach(function (b) { b.setAttribute('aria-pressed', b === choice); }); return; } if (star) { var rating = Number(star.dataset.svStar); star.parentElement.querySelectorAll('[data-sv-star]').forEach(function (b) { var active = Number(b.dataset.svStar) <= rating; b.classList.toggle('is-on', active); b.setAttribute('aria-pressed', b === star); }); return; } if (e.target.closest('[data-sv-submit]')) submit(); });
-    var n = ++seq; getSurveys().then(function () { if (n !== seq || !employee) return; var selected = surveyId == null ? null : surveys.find(function (s) { return String(s.id) === String(surveyId); }); if (selected) renderForm(selected); else employeeList(); }).catch(function () { if (n === seq && employee) employee.querySelector('[data-sv-content]').innerHTML = '<p class="sv-muted">Không tải được khảo sát.</p><button type="button" class="sv-secondary" data-sv-retry>Thử lại</button>'; }); employee.addEventListener('click', function (e) { if (e.target.closest('[data-sv-retry]')) { closeEmployeeView(); openEmployeeView(surveyId); } });
+
+  function closeEmployeeView(restoreTab) {
+    if (root) { root = null; if (hub.unmountInline) hub.unmountInline(restoreTab); }
   }
-  function submit() {
-    if (!employee || !current || current.da_lam) return;
-    var score = employee.querySelector('[data-sv-score][aria-pressed=true]');
-    if (!score) { notice('Vui lòng chọn điểm từ 0 đến 10.', 'error'); return; }
-    var missing = false;
-    var answers = (current.cau_hoi || []).map(function (q, i) {
-      var row = employee.querySelector('[data-sv-question="' + i + '"]');
-      var choice = row && row.querySelector('[data-sv-choice][aria-pressed=true]');
-      var star = row && row.querySelector('[data-sv-star][aria-pressed=true]');
-      var value = (q.type || q.loai) === 'rating' ? (star ? Number(star.dataset.svStar) : null) : (choice ? Number(choice.dataset.svChoice) : null);
-      if (value === null && q.required !== false) missing = true;
-      return value;
+
+  function openEmployeeView(targetId) {
+    root = hub.mountInline('survey', '<div class="hub-state">Đang tải khảo sát…</div>');
+    if (!root) return;
+    var surveys = [], current = null, selectedEnps = null, ans = {};
+
+    function renderForm(s) {
+      current = s; selectedEnps = null; ans = {};
+      var qs = Array.isArray(s.cau_hoi) ? s.cau_hoi : [];
+      root.innerHTML =
+        '<div class="hub-head"><div class="hub-head-left">' +
+          '<button type="button" class="hub-back" data-sv-back>‹ Danh sách khảo sát</button>' +
+          '<span class="hub-kicker">' + (s.an_danh ? '🔒 Ẩn danh 100%' : 'Khảo sát nội bộ') + '</span>' +
+          '<h1 class="hub-title">' + esc(s.tieu_de) + '</h1>' +
+          (s.mo_ta ? '<p class="hub-sub">' + esc(s.mo_ta) + '</p>' : '') +
+        '</div></div>' +
+        '<form class="hub-stack" id="hub-sv-form">' +
+          '<div class="hub-card">' +
+            '<div class="hub-label">Trên thang 0–10, mức độ bạn sẵn sàng giới thiệu Alpha Books là nơi làm việc tốt?</div>' +
+            '<div class="hub-enps-grid">' + Array.from({ length: 11 }, function (_, n) {
+              var cls = n <= 6 ? 'is-det' : n <= 8 ? 'is-pas' : 'is-pro';
+              return '<button type="button" class="hub-enps-btn ' + cls + '" data-enps="' + n + '">' + n + '</button>';
+            }).join('') + '</div>' +
+          '</div>' +
+          qs.map(function (q, idx) {
+            var title = typeof q === 'string' ? q : q.cau_hoi;
+            var type = typeof q === 'string' ? 'text' : q.type;
+            if (type === 'rating') {
+              var min = q.min == null ? 1 : q.min, max = q.max == null ? 5 : q.max;
+              var btns = [];
+              for (var r = min; r <= max; r++) btns.push('<button type="button" class="hub-chip" data-q="' + idx + '" data-val="' + r + '">★ ' + r + '</button>');
+              return '<div class="hub-card hub-stack"><div class="hub-label">' + (idx + 1) + '. ' + esc(title) + '</div><div class="hub-row">' + btns.join('') + '</div></div>';
+            }
+            if (type === 'single' && Array.isArray(q.options)) {
+              return '<div class="hub-card hub-stack"><div class="hub-label">' + (idx + 1) + '. ' + esc(title) + '</div><div class="hub-row">' +
+                q.options.map(function (o, oi) { return '<button type="button" class="hub-chip" data-q="' + idx + '" data-val="' + oi + '">' + esc(o) + '</button>'; }).join('') +
+              '</div></div>';
+            }
+            return '<div class="hub-card hub-stack"><div class="hub-label">' + (idx + 1) + '. ' + esc(title) + '</div><input class="hub-input" data-q-text="' + idx + '" placeholder="Nhập câu trả lời…"></div>';
+          }).join('') +
+          '<div class="hub-card hub-field"><label class="hub-label">Góp ý thêm (tùy chọn)</label><textarea class="hub-textarea" name="gop_y" maxlength="1500" placeholder="Chia sẻ thêm suy nghĩ của bạn…"></textarea></div>' +
+          '<div class="hub-row"><button type="submit" class="hub-btn hub-btn-pri">Gửi khảo sát</button></div>' +
+        '</form>';
+      window.scrollTo(0, 0);
+
+      root.querySelectorAll('[data-enps]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          selectedEnps = Number(b.dataset.enps);
+          root.querySelectorAll('[data-enps]').forEach(function (x) { x.classList.toggle('is-selected', x === b); });
+        });
+      });
+      root.querySelectorAll('[data-q]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var qi = b.dataset.q; ans[qi] = Number(b.dataset.val);
+          root.querySelectorAll('[data-q="' + qi + '"]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+        });
+      });
+      root.querySelector('#hub-sv-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (selectedEnps === null) { toast('Vui lòng chọn điểm eNPS (0–10).', 'warning'); return; }
+        var tra_loi = qs.map(function (q, i) {
+          var type = typeof q === 'string' ? 'text' : q.type;
+          if (type === 'text') {
+            var inp = root.querySelector('[data-q-text="' + i + '"]');
+            return inp ? inp.value.trim() : '';
+          }
+          return ans[String(i)] != null ? ans[String(i)] : null;
+        });
+        if (tra_loi.some(function (v) { return v === null || v === ''; })) { toast('Vui lòng trả lời đủ các câu hỏi.', 'warning'); return; }
+        var btn = e.currentTarget.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.textContent = 'Đang gửi…';
+        req('/api/hub/surveys/submit', 'POST', {
+          survey_id: s.id, enps: selectedEnps, tra_loi: tra_loi,
+          gop_y: e.currentTarget.gop_y.value.trim()
+        }).then(function () {
+          toast('Cảm ơn bạn đã hoàn thành khảo sát!', 'success');
+          s.da_lam = true;
+          renderList();
+        }).catch(function (err) { toast(err.message || 'Không gửi được khảo sát.', 'error'); btn.disabled = false; btn.textContent = 'Gửi khảo sát'; });
+      });
+    }
+
+    function renderList() {
+      current = null;
+      root.innerHTML =
+        '<div class="hub-head"><div class="hub-head-left">' +
+          '<button type="button" class="hub-back hub-back-mobile-only" data-sv-close>‹ Quay lại</button>' +
+          '<span class="hub-kicker">Alpha Books · Pulse</span>' +
+          '<h1 class="hub-title">Khảo sát nhanh</h1>' +
+          '<p class="hub-sub">Lắng nghe ý kiến đội ngũ định kỳ để cùng cải thiện môi trường làm việc.</p>' +
+        '</div></div>' +
+        '<div class="hub-stack">' + (surveys.length ? surveys.map(function (s) {
+          return '<div class="hub-card hub-row-between"><div><strong>' + esc(s.tieu_de) + '</strong><div class="hub-sub">' + (s.an_danh ? '🔒 Ẩn danh 100% · ' : '') + (s.da_lam ? 'Đã hoàn thành' : 'Đang mở') + '</div></div>' +
+            (s.da_lam ? '<span class="hub-badge hub-badge-lam">✓ Đã tham gia</span>' : '<button type="button" class="hub-btn hub-btn-sm hub-btn-pri" data-sv-pick="' + esc(s.id) + '">Làm khảo sát</button>') +
+          '</div>';
+        }).join('') : '<div class="hub-state"><strong>Hiện không có khảo sát nào đang mở</strong></div>') + '</div>';
+    }
+
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sv-close]')) { closeEmployeeView(true); return; }
+      if (e.target.closest('[data-sv-back]')) { renderList(); return; }
+      var pick = e.target.closest('[data-sv-pick]');
+      if (pick) {
+        var found = surveys.find(function (x) { return x.id === pick.dataset.svPick; });
+        if (found) renderForm(found);
+      }
     });
-    if (missing) { notice('Vui lòng trả lời các câu hỏi phụ.', 'error'); return; }
-    var btn = employee.querySelector('[data-sv-submit]'); btn.disabled = true; btn.textContent = 'Đang gửi…';
-    request('/api/hub/surveys/submit', 'POST', { survey_id: current.id, enps: Number(score.dataset.svScore), tra_loi: answers, gop_y: employee.querySelector('[data-sv-feedback]').value.trim() }).then(function () {
-      current.da_lam = true; renderForm(current); notice('Cảm ơn bạn đã hoàn thành khảo sát!', 'success');
-    }).catch(function () { notice('Không gửi được khảo sát. Vui lòng thử lại.', 'error'); if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Gửi khảo sát'; } });
+
+    req('/api/hub/surveys').then(function (d) {
+      surveys = Array.isArray(d.list) ? d.list : [];
+      var target = targetId && surveys.find(function (x) { return x.id === targetId && !x.da_lam; });
+      if (target) renderForm(target); else renderList();
+    }).catch(function () {
+      if (root) root.innerHTML = '<div class="hub-state">Không tải được danh sách khảo sát.</div>';
+    });
   }
-  function closeAdmin() { ++seq; report = null; if (admin) { admin.remove(); admin = null; } }
-  function csvCell(v) { var s = String(v == null ? '' : v); if (/^[=+@\-]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
-  function exportCsv(rows, name) { var csv = '\ufeff' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n'); var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); }
-  function entries(value) { if (Array.isArray(value)) return value; if (value && typeof value === 'object') return Object.keys(value).map(function (k) { return Object.assign({ pb: k, tieu_de: k }, typeof value[k] === 'object' && value[k] ? value[k] : { value: value[k] }); }); return []; }
-  function reportHtml(d) { var total = Number(d.total_responses) || 0, pro = Number(d.promoters) || 0, pas = Number(d.passives) || 0, det = Number(d.detractors) || 0, score = d.enps_score == null ? '—' : Number(d.enps_score), pbs = entries(d.by_pb), qs = entries(d.question_stats), feedbacks = entries(d.feedbacks); function pct(n) { var base = Number(d.enps_responses) || total; return base ? Math.max(0, Math.min(100, n / base * 100)) : 0; } return '<button type="button" class="sv-secondary" data-sv-report-back>← Danh sách</button><h3>Báo cáo: ' + escHtml(d.survey && d.survey.tieu_de || d.id || 'Khảo sát') + '</h3><div class="sv-stat-grid"><div class="sv-stat"><strong>' + escHtml(score) + '</strong>eNPS tổng</div><div class="sv-stat"><strong>' + escHtml(total) + '</strong>Phản hồi</div><div class="sv-stat"><strong>' + escHtml(pro) + '</strong>Promoters</div><div class="sv-stat"><strong>' + escHtml(det) + '</strong>Detractors</div></div><div class="sv-bar" aria-label="Tỷ lệ Promoters, Passives và Detractors"><span style="width:' + pct(pro) + '%;background:#51a873"></span><span style="width:' + pct(pas) + '%;background:#e9b54c"></span><span style="width:' + pct(det) + '%;background:#d87a78"></span></div><p class="sv-muted">Promoters ' + escHtml(pct(pro).toFixed(1)) + '% · Passives ' + escHtml(pct(pas).toFixed(1)) + '% · Detractors ' + escHtml(pct(det).toFixed(1)) + '%</p><h3>Theo phòng ban</h3><div class="sv-table-wrap"><table class="sv-table"><thead><tr><th>Phòng ban</th><th>Phản hồi</th><th>eNPS</th></tr></thead><tbody>' + (pbs.length ? pbs.map(function (p) { var count = Number(p.total_responses ?? p.count ?? p.total ?? p.n) || 0; var hidden = count < 3; return '<tr><td>' + escHtml(p.pb || p.ten || 'Khác') + '</td><td>' + (hidden ? '&lt; 3' : escHtml(count)) + '</td><td>' + (hidden ? 'Ẩn để bảo vệ danh tính' : escHtml(p.enps_score ?? p.enps ?? '—')) + '</td></tr>'; }).join('') : '<tr><td colspan="3">Chưa có dữ liệu</td></tr>') + '</tbody></table></div><h3>Câu hỏi phụ</h3><div class="sv-list">' + (qs.length ? qs.map(function (q) { return '<div class="sv-card"><strong>' + escHtml((typeof q.cau_hoi === 'object' ? q.cau_hoi.cau_hoi : q.cau_hoi) || q.tieu_de || 'Câu hỏi') + '</strong><p>' + escHtml(q.summary || q.value || (q.average != null ? 'Trung bình: ' + Number(q.average).toFixed(1) + '/5' : (q.options || []).map(function (o) { return o.label + ': ' + o.count; }).join(' · ')) || 'Chưa có phản hồi') + '</p></div>'; }).join('') : '<p class="sv-muted">Chưa có dữ liệu.</p>') + '</div><h3>Góp ý</h3><div class="sv-list">' + (feedbacks.length ? feedbacks.map(function (f) { return '<div class="sv-card"><p>' + escHtml(typeof f === 'string' ? f : f.gop_y || f.nd || f.text || '') + '</p></div>'; }).join('') : '<p class="sv-muted">Chưa có góp ý.</p>') + '</div><div class="sv-actions" style="margin-top:15px"><button type="button" class="sv-btn" data-sv-export>Xuất CSV</button></div>'; }
-  function exportReport() { if (!report) return; var d = report, rows = [['Báo cáo khảo sát', d.survey && d.survey.tieu_de || ''], ['Tổng phản hồi', d.total_responses], ['eNPS', d.enps_score], ['Promoters', d.promoters], ['Passives', d.passives], ['Detractors', d.detractors], [], ['Phòng ban', 'Phản hồi', 'eNPS']]; entries(d.by_pb).forEach(function (p) { var count = Number(p.total_responses ?? p.count ?? p.total ?? p.n) || 0; rows.push([p.pb || p.ten || 'Khác', count < 3 ? '< 3' : count, count < 3 ? 'Ẩn' : p.enps_score ?? p.enps ?? '']); }); rows.push([], ['Câu hỏi', 'Thống kê']); entries(d.question_stats).forEach(function (q) { rows.push([q.tieu_de || (typeof q.cau_hoi === 'object' ? q.cau_hoi.cau_hoi : q.cau_hoi) || '', q.summary || (q.average != null ? 'Trung bình: ' + Number(q.average).toFixed(1) + '/5' : (q.options || []).map(function (o) { return o.label + ': ' + o.count; }).join(' · '))]); }); rows.push([], ['Góp ý']); entries(d.feedbacks).forEach(function (f) { rows.push([typeof f === 'string' ? f : f.gop_y || f.nd || f.text || '']); }); exportCsv(rows, 'alpha-books-enps-' + String(d.survey && d.survey.id || d.id || 'report').replace(/[^\w-]/g, '') + '.csv'); }
-  function listAdmin() { if (!admin) return; report = null; admin.querySelector('[data-sv-admin-content]').innerHTML = '<p class="sv-muted">Đang tải danh sách…</p>'; request('/api/qt/hub/surveys').then(function (d) { if (!admin) return; var items = Array.isArray(d.list) ? d.list : []; admin._items = items; admin.querySelector('[data-sv-admin-content]').innerHTML = items.length ? '<div class="sv-list">' + items.map(function (s, i) { var open = ['mo', 'open', 'active', 'dang_mo', '1'].indexOf(String(s.trang_thai).toLowerCase()) >= 0; return '<article class="sv-card"><h3>' + escHtml(s.tieu_de || 'Khảo sát') + '</h3><small>' + (s.an_danh ? '🔒 Ẩn danh · ' : '') + escHtml(s.done_count || 0) + ' phản hồi · ' + escHtml(dateLabel(s.tu)) + ' → ' + escHtml(dateLabel(s.den_ngay)) + '</small><div class="sv-actions"><button type="button" class="sv-secondary" data-sv-report="' + i + '">Xem báo cáo</button><button type="button" class="sv-secondary" data-sv-toggle="' + i + '">' + (open ? 'Đóng' : 'Mở') + ' nhanh</button></div></article>'; }).join('') + '</div>' : '<p class="sv-muted">Chưa có đợt khảo sát nào.</p>'; }).catch(function () { if (admin) admin.querySelector('[data-sv-admin-content]').innerHTML = '<p class="sv-muted">Không tải được danh sách.</p><button type="button" class="sv-secondary" data-sv-admin-retry>Thử lại</button>'; }); }
-  function editorQuestion(i) { return '<div class="sv-editor" data-sv-editor><div class="sv-actions"><strong>Câu hỏi ' + i + '</strong><button type="button" class="sv-secondary" data-sv-remove>Xóa</button></div><label class="sv-label">Nội dung câu hỏi<input data-sv-q-title maxlength="300" placeholder="Bạn đánh giá điều gì?"></label><label class="sv-label">Loại<select data-sv-q-type><option value="choice">Trắc nghiệm</option><option value="rating">Đánh giá 1–5 sao</option></select></label><label class="sv-label" data-sv-options-wrap">Các lựa chọn (mỗi dòng một lựa chọn)<textarea data-sv-q-options placeholder="Lựa chọn 1&#10;Lựa chọn 2"></textarea></label></div>'; }
-  function newForm() { if (!admin) return; report = null; admin.querySelector('[data-sv-admin-content]').innerHTML = '<label class="sv-label">Tiêu đề<input data-sv-title maxlength="200" placeholder="Khảo sát môi trường làm việc"></label><label class="sv-label">Mô tả<textarea data-sv-desc maxlength="1000" placeholder="Mục đích khảo sát…"></textarea></label><label class="sv-check"><input type="checkbox" data-sv-anon checked> Ẩn danh 100%</label><label class="sv-label">Đối tượng<input value="Toàn công ty" disabled></label><label class="sv-label">Ngày kết thúc<input type="date" data-sv-end></label><h3>Câu hỏi phụ (tối đa 5)</h3><div data-sv-editors></div><div class="sv-actions"><button type="button" class="sv-secondary" data-sv-add>+ Thêm câu hỏi</button><button type="button" class="sv-btn" data-sv-create>Tạo khảo sát</button></div>'; }
-  function createSurvey() { if (!admin) return; var title = admin.querySelector('[data-sv-title]').value.trim(), end = admin.querySelector('[data-sv-end]').value; if (!title || !end) { notice('Vui lòng nhập tiêu đề và ngày kết thúc.', 'error'); return; } var questions = [], valid = true; admin.querySelectorAll('[data-sv-editor]').forEach(function (row) { var text = row.querySelector('[data-sv-q-title]').value.trim(), type = row.querySelector('[data-sv-q-type]').value, options = type === 'choice' ? row.querySelector('[data-sv-q-options]').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean) : []; if (!text || (type === 'choice' && options.length < 2)) valid = false; questions.push({ type: type === 'choice' ? 'single' : 'rating', cau_hoi: text, options: options, min: type === 'rating' ? 1 : undefined, max: type === 'rating' ? 5 : undefined }); }); if (!valid) { notice('Mỗi câu hỏi cần nội dung; trắc nghiệm cần ít nhất 2 lựa chọn.', 'error'); return; } var btn = admin.querySelector('[data-sv-create]'); btn.disabled = true; btn.textContent = 'Đang tạo…'; request('/api/qt/hub/surveys', 'POST', { tieu_de: title, mo_ta: admin.querySelector('[data-sv-desc]').value.trim(), an_danh: admin.querySelector('[data-sv-anon]').checked, den: { all: 1 }, cau_hoi: questions, trang_thai: 'mo', den_ngay: new Date(end + 'T23:59:59').getTime() }).then(function () { notice('Đã tạo khảo sát.', 'success'); admin.querySelector('[data-sv-tab="list"]').click(); }).catch(function () { notice('Không tạo được khảo sát.', 'error'); if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Tạo khảo sát'; } }); }
-  function openAdminView() { if (admin) return; admin = modal('<div class="sv-head"><div><h2>Quản trị Khảo sát</h2><p>Theo dõi mức độ gắn kết và tạo đợt khảo sát mới.</p></div><button type="button" class="sv-x" data-sv-close aria-label="Đóng">×</button></div><div class="sv-tabs" role="tablist"><button type="button" role="tab" data-sv-tab="list" aria-selected="true">Danh sách & Báo cáo</button><button type="button" role="tab" data-sv-tab="new" aria-selected="false">Tạo khảo sát mới</button></div><div data-sv-admin-content></div>', closeAdmin); admin.addEventListener('click', function (e) { var tab = e.target.closest('[data-sv-tab]'); if (tab) { admin.querySelectorAll('[data-sv-tab]').forEach(function (b) { b.setAttribute('aria-selected', b === tab); }); if (tab.dataset.svTab === 'list') listAdmin(); else newForm(); return; } if (e.target.closest('[data-sv-admin-retry], [data-sv-report-back]')) { listAdmin(); return; } var rep = e.target.closest('[data-sv-report]'); if (rep) { var item = admin._items[Number(rep.dataset.svReport)]; admin.querySelector('[data-sv-admin-content]').innerHTML = '<p class="sv-muted">Đang tải báo cáo…</p>'; request('/api/qt/hub/surveys/report?id=' + encodeURIComponent(item.id)).then(function (d) { if (!admin) return; report = d; report.survey = item; report.id = item.id; admin.querySelector('[data-sv-admin-content]').innerHTML = reportHtml(d); }).catch(function () { if (admin) admin.querySelector('[data-sv-admin-content]').innerHTML = '<p class="sv-muted">Không tải được báo cáo.</p><button type="button" class="sv-secondary" data-sv-report-back>Quay lại</button>'; }); return; } if (e.target.closest('[data-sv-export]')) { exportReport(); return; } var toggle = e.target.closest('[data-sv-toggle]'); if (toggle) { var s = admin._items[Number(toggle.dataset.svToggle)]; var open = ['mo', 'open', 'active', 'dang_mo', '1'].indexOf(String(s.trang_thai).toLowerCase()) >= 0; toggle.disabled = true; request('/api/qt/hub/surveys', 'POST', { id: s.id, tieu_de: s.tieu_de, mo_ta: s.mo_ta, an_danh: s.an_danh, den: s.den || { all: 1 }, cau_hoi: s.cau_hoi, trang_thai: open ? 'dong' : 'mo', den_ngay: s.den_ngay }).then(function () { notice(open ? 'Đã đóng khảo sát.' : 'Đã mở khảo sát.', 'success'); listAdmin(); }).catch(function () { notice('Không đổi được trạng thái khảo sát.', 'error'); toggle.disabled = false; }); return; } if (e.target.closest('[data-sv-add]')) { var box = admin.querySelector('[data-sv-editors]'); if (box.children.length < 5) box.insertAdjacentHTML('beforeend', editorQuestion(box.children.length + 1)); else notice('Tối đa 5 câu hỏi phụ.', 'error'); return; } var rem = e.target.closest('[data-sv-remove]'); if (rem) { rem.closest('[data-sv-editor]').remove(); admin.querySelectorAll('[data-sv-editor] strong').forEach(function (b, i) { b.textContent = 'Câu hỏi ' + (i + 1); }); return; } if (e.target.closest('[data-sv-create]')) createSurvey(); }); admin.addEventListener('change', function (e) { if (e.target.matches('[data-sv-q-type]')) e.target.closest('[data-sv-editor]').querySelector('[data-sv-options-wrap]').hidden = e.target.value === 'rating'; }); listAdmin(); }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (admin) closeAdmin(); else if (employee) closeEmployeeView(); } });
-  hub.modules.survey = { mountHomeBanner: mountHomeBanner, openEmployeeView: openEmployeeView, closeEmployeeView: closeEmployeeView, openAdminView: openAdminView };
+
+  /* Admin Inline View on /quan-tri (#page) */
+  function openAdminView() {
+    var box = hub.mountAdminInline('survey',
+      '<div class="page-head"><div><h1>Khảo sát nhân sự</h1><p>Tạo đợt khảo sát định kỳ ẩn danh, theo dõi mức độ hài lòng của đội ngũ và xuất báo cáo Excel.</p></div></div>' +
+      '<div class="hub-tabs"><button type="button" class="hub-tab is-active" data-as-tab="list">Danh sách &amp; Báo cáo</button><button type="button" class="hub-tab" data-as-tab="create">Tạo khảo sát mới</button></div>' +
+      '<div id="hub-as-body"></div>'
+    );
+    if (!box) return;
+    var body = box.querySelector('#hub-as-body');
+
+    function downloadCsv(rep) {
+      var rows = [
+        ['Khảo sát', rep.survey && rep.survey.tieu_de || ''],
+        ['Tổng phản hồi', rep.total_responses || 0],
+        ['Điểm eNPS', rep.enps_score == null ? '' : rep.enps_score],
+        ['Promoters (9-10)', rep.promoters || 0],
+        ['Passives (7-8)', rep.passives || 0],
+        ['Detractors (0-6)', rep.detractors || 0],
+        [],
+        ['Phòng ban', 'Số phản hồi', 'eNPS'],
+      ];
+      (rep.by_pb || []).forEach(function (p) { rows.push([p.pb, p.total_responses || p.count || 0, p.enps_score == null ? '' : p.enps_score]); });
+      rows.push([], ['Góp ý']);
+      (rep.feedbacks || []).forEach(function (f) { rows.push([typeof f === 'string' ? f : (f.gop_y || '')]); });
+      var csv = '\uFEFF' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'bao-cao-enps.csv';
+      a.click();
+    }
+
+    function showReport(id) {
+      body.innerHTML = '<div class="card card-pad"><p class="hub-sub">Đang tải báo cáo…</p></div>';
+      req('/api/qt/hub/surveys/report?id=' + encodeURIComponent(id)).then(function (rep) {
+        body.innerHTML =
+          '<div class="hub-stack">' +
+            '<div class="hub-row-between"><button type="button" class="btn sm" id="as-back">‹ Quay lại danh sách</button><button type="button" class="btn btn-primary sm" id="as-csv">Xuất CSV (Excel)</button></div>' +
+            '<div class="card card-pad">' +
+              '<div class="card-head"><div><h3>' + esc(rep.survey && rep.survey.tieu_de) + '</h3><p>' + (rep.survey && rep.survey.an_danh ? '🔒 Chế độ ẩn danh (phòng ban dưới 3 phản hồi được tự động gộp nhóm)' : 'Chế độ định danh') + '</p></div></div>' +
+              '<div class="hub-kpi-grid">' +
+                '<div class="hub-kpi"><small>Chỉ số hài lòng (eNPS)</small><b>' + esc(rep.enps_score == null ? '—' : rep.enps_score) + '</b></div>' +
+                '<div class="hub-kpi"><small>Tổng phản hồi</small><b>' + esc(rep.total_responses || 0) + '</b></div>' +
+                '<div class="hub-kpi"><small>Rất hài lòng (9–10)</small><b>' + esc(rep.promoters || 0) + '</b></div>' +
+                '<div class="hub-kpi"><small>Chưa hài lòng (0–6)</small><b>' + esc(rep.detractors || 0) + '</b></div>' +
+              '</div>' +
+              '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Phòng ban</th><th>Phản hồi</th><th>eNPS</th></tr></thead><tbody>' +
+                ((rep.by_pb || []).length ? rep.by_pb.map(function (x) {
+                  return '<tr><td>' + esc(x.pb) + '</td><td>' + esc(x.total_responses || x.count || 0) + '</td><td>' + esc(x.enps_score == null ? '—' : x.enps_score) + '</td></tr>';
+                }).join('') : '<tr><td colspan="3" class="hub-sub">Chưa có phản hồi.</td></tr>') +
+              '</tbody></table></div>' +
+            '</div>' +
+          '</div>';
+        body.querySelector('#as-back').addEventListener('click', renderList);
+        body.querySelector('#as-csv').addEventListener('click', function () { downloadCsv(rep); });
+      }).catch(function () { body.innerHTML = '<div class="hub-state">Không tải được báo cáo.</div>'; });
+    }
+
+    function renderList() {
+      body.innerHTML = '<div class="card card-pad"><p class="hub-sub">Đang tải danh sách khảo sát…</p></div>';
+      req('/api/qt/hub/surveys').then(function (d) {
+        var list = Array.isArray(d.list) ? d.list : [];
+        body.innerHTML = '<div class="card card-pad">' + (list.length
+          ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Đợt khảo sát</th><th>Chế độ</th><th>Trạng thái</th><th>Phản hồi</th><th>Thao tác</th></tr></thead><tbody>' +
+            list.map(function (s) {
+              return '<tr><td><strong>' + esc(s.tieu_de) + '</strong></td>' +
+                '<td>' + (s.an_danh ? 'Ẩn danh' : 'Định danh') + '</td>' +
+                '<td><span class="hub-badge ' + (s.trang_thai === 'mo' ? 'hub-badge-lam' : 'hub-badge-khac') + '">' + (s.trang_thai === 'mo' ? 'Đang mở' : 'Đã đóng') + '</span></td>' +
+                '<td>' + esc(s.done_count || 0) + '</td>' +
+                '<td class="hub-row"><button type="button" class="btn sm" data-as-rep="' + esc(s.id) + '">Báo cáo</button><button type="button" class="btn sm" data-as-toggle="' + esc(s.id) + '" data-st="' + (s.trang_thai === 'mo' ? 'dong' : 'mo') + '">' + (s.trang_thai === 'mo' ? 'Đóng' : 'Mở lại') + '</button></td></tr>';
+            }).join('') + '</tbody></table></div>'
+          : '<div class="hub-state">Chưa có đợt khảo sát nào.</div>') + '</div>';
+        body.querySelectorAll('[data-as-rep]').forEach(function (b) { b.addEventListener('click', function () { showReport(b.dataset.asRep); }); });
+        body.querySelectorAll('[data-as-toggle]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            req('/api/qt/hub/surveys', 'POST', { id: b.dataset.asToggle, trang_thai: b.dataset.st })
+              .then(function () { toast('Đã cập nhật trạng thái.', 'success'); renderList(); })
+              .catch(function () { toast('Không cập nhật được.', 'error'); });
+          });
+        });
+      }).catch(function () { body.innerHTML = '<div class="hub-state">Không tải được danh sách.</div>'; });
+    }
+
+    function renderCreate() {
+      body.innerHTML =
+        '<form class="card card-pad hub-stack" id="hub-as-form">' +
+          '<div class="hub-field"><label class="hub-label">Tiêu đề khảo sát</label><input class="hub-input" name="tieu_de" required maxlength="200" placeholder="VD: Khảo sát cảm nhận làm việc Quý 1"></div>' +
+          '<div class="hub-field"><label class="hub-label">Mô tả ngắn</label><input class="hub-input" name="mo_ta" maxlength="400" placeholder="Chỉ mất 30 giây để chia sẻ ý kiến của bạn"></div>' +
+          '<label class="hub-switch"><span><strong>Bật chế độ Ẩn danh 100%</strong><br><small class="hub-sub">Không lưu mã nhân viên vào bảng phản hồi.</small></span><input type="checkbox" name="an_danh" checked></label>' +
+          '<div class="hub-field"><label class="hub-label">Câu hỏi đánh giá nhanh (1–5 sao)</label><input class="hub-input" name="q1" required value="Mức độ hài lòng với môi trường và công cụ làm việc hiện tại?"></div>' +
+          '<div class="hub-row"><button type="submit" class="btn btn-primary">Tạo &amp; Mở khảo sát</button></div>' +
+        '</form>';
+      body.querySelector('#hub-as-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = e.currentTarget, btn = f.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        req('/api/qt/hub/surveys', 'POST', {
+          tieu_de: f.tieu_de.value.trim(),
+          mo_ta: f.mo_ta.value.trim(),
+          an_danh: f.an_danh.checked,
+          den: { all: 1 },
+          cau_hoi: [{ cau_hoi: f.q1.value.trim(), type: 'rating', min: 1, max: 5 }]
+        }).then(function () {
+          toast('Đã tạo đợt khảo sát mới.', 'success');
+          box.querySelector('[data-as-tab="list"]').click();
+        }).catch(function (err) { toast(err.message || 'Không tạo được khảo sát.', 'error'); }).finally(function () { btn.disabled = false; });
+      });
+    }
+
+    box.querySelector('.hub-tabs').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-as-tab]');
+      if (!t) return;
+      box.querySelectorAll('[data-as-tab]').forEach(function (x) { x.classList.toggle('is-active', x === t); });
+      if (t.dataset.asTab === 'list') renderList(); else renderCreate();
+    });
+    renderList();
+  }
+
+  hub.modules.survey = { mountHomeBanner: mountHomeBanner, mountHomeNotification: mountHomeNotification, openEmployeeView: openEmployeeView, closeEmployeeView: closeEmployeeView, openAdminView: openAdminView };
 })();

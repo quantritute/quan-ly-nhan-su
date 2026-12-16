@@ -69,8 +69,66 @@ async function scan(db, cfg, helpers, force) {
 
 const routes = {
   '/api/hub/milestones': ['GET'], '/api/hub/milestones/wish': ['POST'],
-  '/api/qt/hub/milestones/config': ['GET', 'POST'], '/api/qt/hub/milestones/run-now': ['POST']
+  '/api/qt/hub/milestones/config': ['GET', 'POST'], '/api/qt/hub/milestones/run-now': ['POST'],
+  '/api/qt/hub/milestones/overview': ['GET']
 };
+
+async function overview(db, cfg, ctx) {
+  const now = ctx.now ?? Date.now(), iso = ctx.isoVN || isoVN, normalize = ctx.upMa || upMa;
+  const today = iso(now), ymNow = today.slice(0, 7);
+  const query = (ctx.url || new URL(ctx.req.url)).searchParams;
+  const range = ['day', 'week', 'month'].includes(query.get('range')) ? query.get('range') : 'month';
+  const pbFilter = (query.get('pb') || '').trim(), loaiFilter = (query.get('loai') || '').trim();
+  const settings = config(cfg.ms_cfg, normalize), hidden = new Set(settings.an_sn);
+  const targetDays = new Set();
+  if (range === 'day') targetDays.add(today);
+  else if (range === 'week') { for (let i = 0; i < 7; i++) targetDays.add(iso(now + i * DAY)); }
+  else {
+    const ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(query.get('ym') || '') ? query.get('ym') : ymNow;
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5));
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (let d = 1; d <= lastDay; d++) targetDays.add(`${ym}-${String(d).padStart(2, '0')}`);
+  }
+  const mmddToDate = new Map();
+  for (const d of targetDays) mmddToDate.set(d.slice(5), d);
+  const [staffRes, wishesRes] = await Promise.all([
+    db.prepare('SELECT n.ma, n.ten, n.pb, h.du_lieu FROM nv n LEFT JOIN ho_so h ON h.ma = n.ma WHERE n.active = 1').all(),
+    db.prepare('SELECT card_id, COUNT(*) AS cnt FROM milestone_wish GROUP BY card_id').all()
+  ]);
+  const wishCount = new Map(wishesRes.results.map(r => [r.card_id, r.cnt]));
+  const depts = new Set(), items = [];
+  for (const row of staffRes.results) {
+    const ma = normalize(row.ma), hs = parse(row.du_lieu) || {};
+    const ten = (typeof hs.ten === 'string' && hs.ten.trim()) || row.ten || ma;
+    const pb = (typeof hs.pb === 'string' && hs.pb.trim()) || row.pb || '';
+    if (pb) depts.add(pb);
+    const info = Array.isArray(hs.info) ? hs.info : [];
+    const dobPair = info.find(x => Array.isArray(x) && /ngày sinh/i.test(String(x[0] || '')));
+    const dob = dobPair ? date(String(dobPair[1] || '')) : '';
+    const vao = date(typeof hs.vao === 'string' ? hs.vao : '');
+    if (dob && !hidden.has(ma) && mmddToDate.has(dob.slice(5))) {
+      const ngay = mmddToDate.get(dob.slice(5)), cardId = `ms_sn_${ngay}_${ma}`;
+      items.push({ id: cardId, loai: 'sinh_nhat', ma, ten, pb, ngay, nam: 0, detail: `Sinh nhật (${dob.slice(8, 10)}/${dob.slice(5, 7)})`, wishes: wishCount.get(cardId) || 0 });
+    }
+    if (vao && mmddToDate.has(vao.slice(5))) {
+      const ngay = mmddToDate.get(vao.slice(5)), yrs = Number(ngay.slice(0, 4)) - Number(vao.slice(0, 4));
+      if (yrs >= 1) {
+        const cardId = `ms_kn_${ngay}_${ma}`;
+        items.push({ id: cardId, loai: 'ky_niem', ma, ten, pb, ngay, nam: yrs, detail: `Tròn ${yrs} năm gắn bó`, wishes: wishCount.get(cardId) || 0 });
+      }
+    }
+    if (vao && targetDays.has(vao)) {
+      const cardId = `ms_new_${vao}_${ma}`;
+      items.push({ id: cardId, loai: 'nhan_su_moi', ma, ten, pb, ngay: vao, nam: 0, detail: 'Nhân sự mới gia nhập', wishes: wishCount.get(cardId) || 0 });
+    }
+  }
+  const filtered = items
+    .filter(x => (!pbFilter || x.pb === pbFilter) && (!loaiFilter || x.loai === loaiFilter))
+    .sort((a, b) => a.ngay.localeCompare(b.ngay) || a.pb.localeCompare(b.pb, 'vi') || a.ten.localeCompare(b.ten, 'vi'));
+  const summary = { total: filtered.length, sinh_nhat: 0, ky_niem: 0, nhan_su_moi: 0 };
+  for (const x of filtered) summary[x.loai]++;
+  return { ok: true, today, range, summary, departments: [...depts].sort((a, b) => a.localeCompare(b, 'vi')), list: filtered };
+}
 
 export async function handleMilestonesApi(ctx) {
   if (!routes[ctx.p]) return null;
@@ -88,6 +146,7 @@ export async function handleMilestonesApi(ctx) {
       await ctx.setCfg(db, { ms_cfg: JSON.stringify(value) });
       return json({ ok: true, config: value });
     }
+    if (p.endsWith('/overview')) return json(await overview(db, ctx.cfg, ctx));
     if (p.endsWith('/run-now')) return json({ ok: true, ...await scan(db, ctx.cfg, ctx, true) });
     if (p.endsWith('/wish')) {
       const nd = typeof body.nd === 'string' ? body.nd.trim() : '', icon = body.icon ?? '🎉';

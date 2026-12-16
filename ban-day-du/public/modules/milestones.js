@@ -2,52 +2,266 @@
   'use strict';
   var hub = window.AlphaHub = window.AlphaHub || {};
   hub.modules = hub.modules || {};
-  if (hub.modules.milestones) return;
-  var list = [], employee, wishView, admin, focusBefore, loadSeq = 0;
-  var bannerSeq = new WeakMap();
-  var icons = ['🎉', '🎂', '💐', '👏', '❤️', '🌟'];
-  var suggestions = {
-    sinh_nhat: ['Chúc mừng sinh nhật! Chúc bạn một ngày thật rực rỡ 🎂', 'Tuổi mới nhiều niềm vui và thành công nhé!', 'Chúc bạn luôn khỏe mạnh, hạnh phúc và tràn đầy năng lượng!', 'Cả nhà chúc bạn có một sinh nhật thật đáng nhớ!'],
-    ky_niem: ['Chúc mừng cột mốc đáng tự hào của bạn! 👏', 'Cảm ơn bạn đã đồng hành và đóng góp cùng Alpha Books!', 'Chúc bạn tiếp tục có thêm nhiều năm thật ý nghĩa!', 'Thật vui khi được làm việc cùng bạn. Chúc mừng nhé!'],
-    nhan_su_moi: ['Chào mừng bạn đến với Alpha Books! 👋', 'Chúc bạn khởi đầu thật thuận lợi cùng cả nhà!', 'Rất vui được đồng hành cùng bạn!', 'Chào mừng đồng đội mới! Cùng tạo nên nhiều điều hay nhé!']
+  var esc = function (v) { return hub.escHtml ? hub.escHtml(v) : String(v == null ? '' : v); };
+  var toast = function (m, t) { if (hub.toast) hub.toast(m, t); else window.alert(m); };
+
+  var ICONS = ['🎉', '🎂', '💐', '👏', '❤️', '🌟'];
+  var META = {
+    sinh_nhat: { ico: '🎂', label: 'Sinh nhật', wishes: ['Chúc mừng sinh nhật thật nhiều sức khỏe và niềm vui!', 'Tuổi mới rực rỡ và thành công nhé!', 'Chúc bạn một ngày sinh nhật thật ấm áp!'] },
+    ky_niem: { ico: '🏆', label: 'Kỷ niệm gắn bó', wishes: ['Chúc mừng cột mốc gắn bó đáng tự hào cùng Alpha Books!', 'Cảm ơn những đóng góp tuyệt vời của bạn!', 'Chúc bạn tiếp tục bứt phá trên hành trình phía trước!'] },
+    nhan_su_moi: { ico: '👋', label: 'Thành viên mới', wishes: ['Chào mừng bạn gia nhập đại gia đình Alpha Books!', 'Chúc bạn khởi đầu thật suôn sẻ và nhiều trải nghiệm hay!', 'Rất vui được đồng hành cùng bạn!'] },
   };
-  function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function request(url, method, body) { return fetch(url, { method: method || 'GET', credentials: 'same-origin', headers: body === undefined ? {} : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) { if (!d || !d.ok) throw new Error('API'); return d; }); }
-  function notice(s, type) { if (window.AlphaUX && typeof window.AlphaUX.toast === 'function') window.AlphaUX.toast(escHtml(s), type || 'info'); else window.alert(s); }
-  function style() {
-    if (document.getElementById('hub-ms-style')) return;
-    var el = document.createElement('style'); el.id = 'hub-ms-style';
-    el.textContent = '.ms-scope{--ms-bg:var(--mcard,var(--bg-surface,#fff));--ms-soft:var(--moff,var(--bg-surface-subtle,#f8f2ec));--ms-line:var(--mline,var(--border-subtle,#dfd4c8));--ms-text:var(--mtx,var(--text-primary,#251f1b));--ms-muted:var(--mmut,var(--text-muted,#6b625a));--ms-accent:var(--m,var(--alpha-orange,#d95f18));color:var(--ms-text);font-family:"Be Vietnam Pro",system-ui,sans-serif;box-sizing:border-box}.ms-scope *{box-sizing:border-box}.ms-banner{padding:17px;border:1px solid var(--ms-line);border-radius:18px;background:var(--ms-bg);margin:12px 0}.ms-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.ms-head h2{margin:0;font-size:17px}.ms-scroll{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:3px}.ms-card{flex:0 0 min(255px,83vw);scroll-snap-align:start;padding:15px;border:1px solid var(--ms-line);border-radius:14px;background:var(--ms-soft)}.ms-card .ms-emoji{font-size:27px}.ms-card h3{font-size:14px;margin:8px 0 3px}.ms-card p,.ms-card small{display:block;color:var(--ms-muted);font-size:11px;margin:0 0 9px}.ms-btn,.ms-quiet{border:1px solid var(--ms-accent);border-radius:9px;padding:9px 12px;background:var(--ms-accent);color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.ms-quiet{background:var(--ms-bg);color:var(--ms-text);border-color:var(--ms-line)}.ms-overlay{position:fixed;inset:0;z-index:100030;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.58)}.ms-panel{width:min(620px,100%);max-height:min(90dvh,900px);overflow:auto;padding:22px;border:1px solid var(--ms-line);border-radius:18px;background:var(--ms-bg);box-shadow:0 24px 70px #0004}.ms-panel h2{margin:0 0 4px;font-size:21px}.ms-panel p{color:var(--ms-muted)}.ms-top{display:flex;justify-content:space-between;gap:15px;align-items:start}.ms-x{border:0;background:transparent;color:var(--ms-muted);font-size:26px;cursor:pointer}.ms-grid{display:grid;gap:10px}.ms-row{padding:12px;border:1px solid var(--ms-line);border-radius:12px;background:var(--ms-soft)}.ms-row h3{margin:0 0 5px;font-size:14px}.ms-row p{font-size:12px;margin:0 0 8px}.ms-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ms-pill{border:1px solid var(--ms-line);border-radius:999px;padding:7px 10px;background:var(--ms-soft);color:var(--ms-text);font:inherit;font-size:11px;cursor:pointer;text-align:left}.ms-pill[aria-pressed=true]{border-color:var(--ms-accent);color:var(--ms-accent)}.ms-label{display:grid;gap:6px;margin:13px 0;font-size:12px;font-weight:700}.ms-label input,.ms-label textarea{width:100%;border:1px solid var(--ms-line);border-radius:9px;padding:10px;background:var(--ms-bg);color:var(--ms-text);font:inherit}.ms-label textarea{min-height:84px;resize:vertical}.ms-wishes{display:grid;gap:8px;max-height:220px;overflow:auto}.ms-wish{padding:10px;border-radius:10px;background:var(--ms-soft);font-size:12px}.ms-wish p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.ms-muted{color:var(--ms-muted);font-size:12px}.ms-switch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--ms-line);border-radius:10px}.ms-switch input{accent-color:var(--ms-accent)}@media(max-width:600px){.ms-overlay{align-items:end;padding:0}.ms-panel{width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding:19px 16px calc(20px + env(safe-area-inset-bottom))}}:root[data-theme=dark] .ms-scope{--ms-bg:#1e1b18;--ms-soft:#29241f;--ms-line:#443a32;--ms-text:#ece7df;--ms-muted:#b4a99d;--ms-accent:#f47830}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ms-scope{--ms-bg:#1e1b18;--ms-soft:#29241f;--ms-line:#443a32;--ms-text:#ece7df;--ms-muted:#b4a99d;--ms-accent:#f47830}}';
-    document.head.appendChild(el);
+
+  var root = null, cachedList = [];
+
+  function req(url, method, body) {
+    return fetch(url, {
+      method: method || 'GET', credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) { if (!d || !d.ok) throw new Error(); return d; });
   }
-  function kind(card) { return suggestions[card.loai] ? card.loai : 'nhan_su_moi'; }
-  function label(card) { return kind(card) === 'sinh_nhat' ? 'Sinh nhật' : kind(card) === 'ky_niem' ? 'Kỷ niệm' + (Number(card.nam) > 0 ? ' ' + Number(card.nam) + ' năm' : '') : 'Thành viên mới'; }
-  function emoji(card) { return kind(card) === 'sinh_nhat' ? '🎂' : kind(card) === 'ky_niem' ? '🏆' : '👋'; }
-  function modal(body, close) { style(); var el = document.createElement('div'); el.className = 'ms-scope ms-overlay'; el.innerHTML = '<section class="ms-panel" role="dialog" aria-modal="true">' + body + '</section>'; el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('[data-ms-close]')) close(); }); document.body.appendChild(el); el.querySelector('button')?.focus(); return el; }
-  function cardHtml(card, i) { return '<article class="ms-card"><span class="ms-emoji" aria-hidden="true">' + emoji(card) + '</span><h3>' + escHtml(card.ten || 'Đồng nghiệp') + '</h3><p>' + escHtml(label(card)) + ' · ' + escHtml(card.pb || 'Alpha Books') + '</p><small>' + escHtml((Array.isArray(card.wishes) ? card.wishes.length : 0)) + ' lời chúc</small><button type="button" class="ms-btn" data-ms-wish="' + i + '">Gửi lời chúc</button></article>'; }
-  function loadList() { return request('/api/hub/milestones').then(function (d) { list = Array.isArray(d.list) ? d.list : []; return list; }); }
+
+  function cardSub(c) {
+    if (c.loai === 'ky_niem' && c.nam) return 'Tròn ' + c.nam + ' năm đồng hành';
+    return (META[c.loai] || META.sinh_nhat).label;
+  }
+
+  function initials(name) {
+    var parts = String(name || 'NV').trim().split(/\s+/);
+    return (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+  }
+
   function mountHomeBanner(container) {
-    if (!container) return Promise.resolve(); style(); var seq = (bannerSeq.get(container) || 0) + 1; bannerSeq.set(container, seq);
-    return loadList().then(function (items) { if (bannerSeq.get(container) !== seq) return; if (!items.length) { container.replaceChildren(); return; } container.innerHTML = '<section class="ms-scope ms-banner"><div class="ms-head"><h2>Hôm nay có gì vui?</h2><button type="button" class="ms-quiet" data-ms-all>Xem tất cả</button></div><div class="ms-scroll">' + items.map(cardHtml).join('') + '</div></section>'; container.onclick = function (e) { var b = e.target.closest('[data-ms-wish]'); if (b) openWish(items[Number(b.dataset.msWish)]); else if (e.target.closest('[data-ms-all]')) openEmployeeView(); }; }).catch(function () { if (bannerSeq.get(container) === seq) container.replaceChildren(); });
+    if (!container) return;
+    req('/api/hub/milestones').then(function (d) {
+      cachedList = Array.isArray(d.list) ? d.list : [];
+      if (!cachedList.length) { container.innerHTML = ''; return; }
+      var shown = cachedList.slice(0, 4);
+      container.innerHTML =
+        '<section class="hub-ms-card">' +
+          '<div class="hub-ms-head">' +
+            '<span class="hub-ms-head-title">🎉 Hôm nay có gì vui? (' + cachedList.length + ')</span>' +
+            (cachedList.length > 4 ? '<button type="button" class="hub-ms-more" data-ms-open="' + esc(cachedList[0].id) + '">Xem tất cả ›</button>' : '') +
+          '</div>' +
+          '<div class="hub-ms-list">' + shown.map(function (c) {
+            var m = META[c.loai] || META.sinh_nhat;
+            var wCount = Array.isArray(c.wishes) ? c.wishes.length : 0;
+            var btnText = c.my_wished ? '✓ Đã chúc' + (wCount ? ' (' + wCount + ')' : '') : 'Chúc mừng' + (wCount ? ' (' + wCount + ')' : '');
+            return '<div class="hub-ms-row">' +
+              '<span class="hub-ms-av" aria-hidden="true">' + esc(initials(c.ten)) + '</span>' +
+              '<div class="hub-ms-info">' +
+                '<div class="hub-ms-name">' + esc(c.ten || 'Đồng nghiệp') + '</div>' +
+                '<div class="hub-ms-meta">' + m.ico + ' ' + esc(cardSub(c)) + ' · ' + esc(c.pb || 'Alpha Books') + '</div>' +
+              '</div>' +
+              '<button type="button" class="hub-ms-wish-btn' + (c.my_wished ? ' is-done' : '') + '" data-ms-open="' + esc(c.id) + '">' + esc(btnText) + '</button>' +
+            '</div>';
+          }).join('') + '</div>' +
+        '</section>';
+      container.onclick = function (e) {
+        var btn = e.target.closest('[data-ms-open]');
+        if (btn) hub.openEmployee('milestones', btn.dataset.msOpen);
+      };
+    }).catch(function () {});
   }
-  function closeWish() { if (wishView) { wishView.remove(); wishView = null; } }
-  function closeEmployeeView() { ++loadSeq; closeWish(); if (employee) { employee.remove(); employee = null; } if (focusBefore && focusBefore.isConnected) focusBefore.focus(); }
-  function renderEmployee() { if (!employee) return; employee.querySelector('[data-ms-content]').innerHTML = list.length ? '<div class="ms-grid">' + list.map(function (c, i) { return '<div class="ms-row"><h3>' + emoji(c) + ' ' + escHtml(c.ten || 'Đồng nghiệp') + '</h3><p>' + escHtml(label(c)) + ' · ' + escHtml(c.pb || 'Alpha Books') + ' · ' + escHtml((c.wishes || []).length) + ' lời chúc</p><button type="button" class="ms-btn" data-ms-wish="' + i + '">Gửi lời chúc</button></div>'; }).join('') + '</div>' : '<p class="ms-muted">Hôm nay chưa có cột mốc nào.</p>'; }
-  function openEmployeeView() { if (employee) return; focusBefore = document.activeElement; employee = modal('<div class="ms-top"><div><h2>Cột mốc hôm nay</h2><p>Cùng chia sẻ niềm vui với đồng nghiệp.</p></div><button type="button" class="ms-x" data-ms-close aria-label="Đóng">×</button></div><div data-ms-content><p class="ms-muted">Đang tải…</p></div>', closeEmployeeView); employee.addEventListener('click', function (e) { var b = e.target.closest('[data-ms-wish]'); if (b) openWish(list[Number(b.dataset.msWish)]); }); var seq = ++loadSeq; loadList().then(function () { if (seq === loadSeq) renderEmployee(); }).catch(function () { if (seq === loadSeq && employee) employee.querySelector('[data-ms-content]').innerHTML = '<p class="ms-muted">Không tải được cột mốc. Vui lòng thử lại.</p><button type="button" class="ms-quiet" data-ms-retry>Thử lại</button>'; }); employee.addEventListener('click', function (e) { if (e.target.closest('[data-ms-retry]')) { closeEmployeeView(); openEmployeeView(); } }); }
-  function openWish(card) {
-    if (!card) return; closeWish(); var selectedIcon = '🎉';
-    wishView = modal('<div class="ms-top"><div><h2>' + emoji(card) + ' ' + escHtml(card.ten || 'Đồng nghiệp') + '</h2><p>' + escHtml(label(card)) + ' · ' + escHtml(card.pb || 'Alpha Books') + '</p></div><button type="button" class="ms-x" data-ms-close aria-label="Đóng">×</button></div><strong>Gợi ý lời chúc</strong><div class="ms-actions" style="margin:10px 0">' + suggestions[kind(card)].map(function (s, i) { return '<button type="button" class="ms-pill" data-ms-suggest="' + i + '">' + escHtml(s) + '</button>'; }).join('') + '</div><strong>Chọn biểu tượng</strong><div class="ms-actions" style="margin:10px 0">' + icons.map(function (v, i) { return '<button type="button" class="ms-pill" data-ms-icon="' + i + '" aria-pressed="' + (i === 0) + '">' + v + '</button>'; }).join('') + '</div><label class="ms-label">Lời chúc của bạn<textarea maxlength="300" data-ms-text placeholder="Viết lời chúc của bạn…"></textarea><small class="ms-muted"><span data-ms-count>0</span>/300 ký tự</small></label><button type="button" class="ms-btn" data-ms-send>Gửi lời chúc</button><h3>Lời chúc từ đồng nghiệp</h3><div class="ms-wishes" data-ms-wishes></div>', closeWish);
-    function renderWishes() { if (!wishView) return; var wishes = Array.isArray(card.wishes) ? card.wishes : []; wishView.querySelector('[data-ms-wishes]').innerHTML = wishes.length ? wishes.map(function (w) { return '<div class="ms-wish"><strong>' + escHtml(icons.indexOf(w.icon) >= 0 ? w.icon : '🎉') + ' ' + escHtml(w.from_ten || w.from_ma || 'Đồng nghiệp') + '</strong><p>' + escHtml(w.nd) + '</p></div>'; }).join('') : '<p class="ms-muted">Hãy là người đầu tiên gửi lời chúc.</p>'; }
-    renderWishes();
-    wishView.addEventListener('input', function (e) { if (e.target.matches('[data-ms-text]')) wishView.querySelector('[data-ms-count]').textContent = e.target.value.length; });
-    wishView.addEventListener('click', function (e) { var s = e.target.closest('[data-ms-suggest]'), ic = e.target.closest('[data-ms-icon]'), send = e.target.closest('[data-ms-send]'); if (s) { var t = wishView.querySelector('[data-ms-text]'); t.value = suggestions[kind(card)][Number(s.dataset.msSuggest)]; t.dispatchEvent(new Event('input')); t.focus(); } if (ic) { selectedIcon = icons[Number(ic.dataset.msIcon)]; wishView.querySelectorAll('[data-ms-icon]').forEach(function (b) { b.setAttribute('aria-pressed', b === ic); }); } if (send) { var nd = wishView.querySelector('[data-ms-text]').value.trim(); if (!nd) { notice('Vui lòng nhập lời chúc.', 'error'); return; } send.disabled = true; send.textContent = 'Đang gửi…'; request('/api/hub/milestones/wish', 'POST', { card_id: card.id, nd: nd.slice(0, 300), icon: selectedIcon }).then(function (d) { card.wishes = Array.isArray(card.wishes) ? card.wishes : []; if (d.wish) card.wishes.push(d.wish); card.my_wished = true; renderWishes(); wishView.querySelector('[data-ms-text]').value = ''; wishView.querySelector('[data-ms-count]').textContent = '0'; notice('Đã gửi lời chúc!', 'success'); }).catch(function () { notice('Không gửi được lời chúc. Vui lòng thử lại.', 'error'); }).finally(function () { if (wishView && send.isConnected) { send.disabled = false; send.textContent = 'Gửi lời chúc'; } }); } });
+
+  function closeEmployeeView(restoreTab) {
+    if (root) { root = null; if (hub.unmountInline) hub.unmountInline(restoreTab); }
   }
-  function closeAdmin() { if (admin) { admin.remove(); admin = null; } }
+
+  function openEmployeeView(cardId) {
+    root = hub.mountInline('milestones', '<div class="hub-state">Đang tải lời chúc…</div>');
+    if (!root) return;
+    var selectedIcon = '🎉';
+
+    function render(card) {
+      if (!root) return;
+      if (!card) {
+        root.innerHTML = '<div class="hub-head"><div class="hub-head-left"><button type="button" class="hub-back" data-ms-close>‹ Quay lại</button><h1 class="hub-title">Cột mốc chúc mừng</h1></div></div><div class="hub-state">Chưa có cột mốc nào trong 3 ngày gần nhất.</div>';
+        return;
+      }
+      var m = META[card.loai] || META.sinh_nhat;
+      var wishes = Array.isArray(card.wishes) ? card.wishes : [];
+      root.innerHTML =
+        '<div class="hub-head"><div class="hub-head-left">' +
+          '<button type="button" class="hub-back" data-ms-close>‹ Quay lại</button>' +
+          '<span class="hub-kicker">' + m.ico + ' ' + esc(cardSub(card)) + '</span>' +
+          '<h1 class="hub-title">' + esc(card.ten) + '</h1>' +
+          '<p class="hub-sub">' + esc(card.pb || 'Alpha Books') + '</p>' +
+        '</div></div>' +
+        '<div class="hub-stack">' +
+          '<form class="hub-card hub-stack" id="hub-ms-form">' +
+            '<div class="hub-label">Chọn biểu tượng &amp; câu chúc gợi ý</div>' +
+            '<div class="hub-row">' + ICONS.map(function (ic) {
+              return '<button type="button" class="hub-chip' + (selectedIcon === ic ? ' is-active' : '') + '" data-ms-ico="' + ic + '">' + ic + '</button>';
+            }).join('') + '</div>' +
+            '<div class="hub-chips">' + m.wishes.map(function (w) {
+              return '<button type="button" class="hub-chip" data-ms-tpl="' + esc(w) + '">' + esc(w) + '</button>';
+            }).join('') + '</div>' +
+            '<textarea class="hub-textarea" name="nd" maxlength="300" required placeholder="Nhập lời chúc của bạn…"></textarea>' +
+            '<div class="hub-row"><button type="submit" class="hub-btn hub-btn-pri">Gửi lời chúc</button></div>' +
+          '</form>' +
+          '<div class="hub-stack">' +
+            (wishes.length ? wishes.map(function (w) {
+              return '<div class="hub-comment-item"><div class="hub-row-between"><strong>' + esc(w.icon || '🎉') + ' ' + esc(w.from_ten || w.from_ma) + '</strong></div><p>' + esc(w.nd) + '</p></div>';
+            }).join('') : '<div class="hub-state">Hãy là người đầu tiên gửi lời chúc!</div>') +
+          '</div>' +
+        '</div>';
+
+      root.querySelectorAll('[data-ms-ico]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          selectedIcon = b.dataset.msIco;
+          root.querySelectorAll('[data-ms-ico]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+        });
+      });
+      root.querySelectorAll('[data-ms-tpl]').forEach(function (b) {
+        b.addEventListener('click', function () { root.querySelector('#hub-ms-form textarea').value = b.dataset.msTpl; });
+      });
+      root.querySelector('#hub-ms-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var ta = e.currentTarget.querySelector('textarea'), nd = ta.value.trim(), btn = e.currentTarget.querySelector('button[type="submit"]');
+        if (!nd) return;
+        btn.disabled = true;
+        req('/api/hub/milestones/wish', 'POST', { card_id: card.id, nd: nd, icon: selectedIcon }).then(function (d) {
+          toast('Đã gửi lời chúc!', 'success');
+          card.wishes = (card.wishes || []).concat([d.wish]);
+          card.my_wished = true;
+          render(card);
+        }).catch(function () { toast('Không gửi được lời chúc.', 'error'); btn.disabled = false; });
+      });
+    }
+
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-ms-close]')) closeEmployeeView(true);
+    });
+
+    req('/api/hub/milestones').then(function (d) {
+      cachedList = Array.isArray(d.list) ? d.list : [];
+      var card = cachedList.find(function (x) { return x.id === cardId; }) || cachedList[0];
+      render(card);
+    }).catch(function () {
+      if (root) root.innerHTML = '<div class="hub-state">Không tải được dữ liệu cột mốc.</div>';
+    });
+  }
+
+  /* Admin Inline View on /quan-tri (#page) */
   function openAdminView() {
-    if (admin) return; admin = modal('<div class="ms-top"><div><h2>Cấu hình Cột mốc</h2><p>Chọn sự kiện và thời gian gửi thông báo.</p></div><button type="button" class="ms-x" data-ms-close aria-label="Đóng">×</button></div><div data-ms-config><p class="ms-muted">Đang tải…</p></div>', closeAdmin);
-    function load() { request('/api/qt/hub/milestones/config').then(function (d) { if (!admin) return; var c = d.config || d; admin.querySelector('[data-ms-config]').innerHTML = '<div class="ms-grid">' + [['sinh_nhat', 'Sinh nhật'], ['ky_niem', 'Kỷ niệm làm việc'], ['nhan_su_moi', 'Nhân sự mới']].map(function (a) { return '<label class="ms-switch"><span>' + a[1] + '</span><input type="checkbox" data-ms-key="' + a[0] + '"' + (c[a[0]] ? ' checked' : '') + '></label>'; }).join('') + '</div><div class="ms-actions"><label class="ms-label">Giờ gửi Push<input type="number" min="0" max="23" data-ms-gio value="' + escHtml(c.gio == null ? 9 : c.gio) + '"></label><label class="ms-label">Phút<input type="number" min="0" max="59" data-ms-phut value="' + escHtml(c.phut == null ? 0 : c.phut) + '"></label></div><label class="ms-label">Mã NV ẩn sinh nhật (mỗi mã một dòng)<textarea data-ms-hidden>' + escHtml(Array.isArray(c.an_sn) ? c.an_sn.join('\n') : c.an_sn || '') + '</textarea></label><div class="ms-actions"><button type="button" class="ms-btn" data-ms-save>Lưu cấu hình</button><button type="button" class="ms-quiet" data-ms-run>Quét cột mốc hôm nay ngay</button></div>'; }).catch(function () { if (admin) admin.querySelector('[data-ms-config]').innerHTML = '<p class="ms-muted">Không tải được cấu hình.</p><button type="button" class="ms-quiet" data-ms-retry>Thử lại</button>'; }); }
-    admin.addEventListener('click', function (e) { if (e.target.closest('[data-ms-retry]')) { load(); return; } var save = e.target.closest('[data-ms-save]'), run = e.target.closest('[data-ms-run]'); if (!save && !run) return; var b = save || run; b.disabled = true; var old = b.textContent; b.textContent = 'Đang xử lý…'; if (save) { var gio = Number(admin.querySelector('[data-ms-gio]').value), phut = Number(admin.querySelector('[data-ms-phut]').value); if (!Number.isInteger(gio) || gio < 0 || gio > 23 || !Number.isInteger(phut) || phut < 0 || phut > 59) { notice('Giờ gửi Push không hợp lệ.', 'error'); b.disabled = false; b.textContent = old; return; } var body = { gio: gio, phut: phut, an_sn: admin.querySelector('[data-ms-hidden]').value.split(/[\n,;]+/).map(function (s) { return s.trim(); }).filter(Boolean) }; admin.querySelectorAll('[data-ms-key]').forEach(function (x) { body[x.dataset.msKey] = x.checked; }); request('/api/qt/hub/milestones/config', 'POST', body).then(function () { notice('Đã lưu cấu hình.', 'success'); }).catch(function () { notice('Không lưu được cấu hình.', 'error'); }).finally(function () { if (b.isConnected) { b.disabled = false; b.textContent = old; } }); } else request('/api/qt/hub/milestones/run-now', 'POST', {}).then(function () { notice('Đã quét cột mốc hôm nay.', 'success'); }).catch(function () { notice('Không quét được cột mốc.', 'error'); }).finally(function () { if (b.isConnected) { b.disabled = false; b.textContent = old; } }); }); load();
+    var range = 'month', pb = '', loai = '';
+    var box = hub.mountAdminInline('milestones',
+      '<div class="page-head"><div><h1>Cột mốc &amp; Chúc mừng tự động</h1><p>Theo dõi tổng quan Sinh nhật, Kỷ niệm gắn bó và Nhân sự mới theo ngày, tuần, tháng hoặc phòng ban.</p></div></div>' +
+      '<div class="hub-tabs"><button type="button" class="hub-tab is-active" data-msa-tab="overview">Tổng quan cột mốc</button><button type="button" class="hub-tab" data-msa-tab="config">Cấu hình tự động</button></div>' +
+      '<div id="hub-ms-admin-body"></div>'
+    );
+    if (!box) return;
+    var body = box.querySelector('#hub-ms-admin-body');
+
+    function fmtDate(iso) {
+      if (!iso || iso.length < 10) return iso || '—';
+      return iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+    }
+
+    function renderOverview() {
+      body.innerHTML = '<div class="card card-pad"><p class="hub-sub">Đang tổng hợp danh sách cột mốc…</p></div>';
+      req('/api/qt/hub/milestones/overview?' + new URLSearchParams({ range: range, pb: pb, loai: loai })).then(function (d) {
+        var s = d.summary || {}, depts = d.departments || [], list = d.list || [];
+        body.innerHTML =
+          '<div class="hub-stack">' +
+            '<div class="card card-pad hub-row-between">' +
+              '<div class="hub-row">' +
+                '<div class="hub-chips">' +
+                  [['day', 'Hôm nay'], ['week', '7 ngày tới'], ['month', 'Trong tháng']].map(function (r) {
+                    return '<button type="button" class="hub-chip' + (range === r[0] ? ' is-active' : '') + '" data-ms-range="' + r[0] + '">' + r[1] + '</button>';
+                  }).join('') +
+                '</div>' +
+                '<select class="hub-select" id="ms-ov-pb" style="width:200px"><option value="">Tất cả phòng ban</option>' +
+                  depts.map(function (x) { return '<option value="' + esc(x) + '"' + (pb === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') +
+                '</select>' +
+                '<select class="hub-select" id="ms-ov-loai" style="width:170px">' +
+                  '<option value="">Tất cả loại</option>' +
+                  '<option value="sinh_nhat"' + (loai === 'sinh_nhat' ? ' selected' : '') + '>🎂 Sinh nhật</option>' +
+                  '<option value="ky_niem"' + (loai === 'ky_niem' ? ' selected' : '') + '>🏆 Kỷ niệm gắn bó</option>' +
+                  '<option value="nhan_su_moi"' + (loai === 'nhan_su_moi' ? ' selected' : '') + '>👋 Nhân sự mới</option>' +
+                '</select>' +
+              '</div>' +
+              '<button type="button" class="btn btn-primary sm" id="ms-ov-run">Gửi chúc mừng hôm nay</button>' +
+            '</div>' +
+            '<div class="hub-kpi-grid">' +
+              '<div class="hub-kpi"><small>Tổng cột mốc</small><b>' + esc(s.total || 0) + '</b></div>' +
+              '<div class="hub-kpi"><small>🎂 Sinh nhật</small><b>' + esc(s.sinh_nhat || 0) + '</b></div>' +
+              '<div class="hub-kpi"><small>🏆 Kỷ niệm gắn bó</small><b>' + esc(s.ky_niem || 0) + '</b></div>' +
+              '<div class="hub-kpi"><small>👋 Nhân sự mới</small><b>' + esc(s.nhan_su_moi || 0) + '</b></div>' +
+            '</div>' +
+            '<div class="card card-pad">' + (list.length
+              ? '<div class="hub-table-wrap"><table class="hub-table"><thead><tr><th>Ngày</th><th>Loại cột mốc</th><th>Nhân sự</th><th>Phòng ban</th><th>Chi tiết</th><th>Lời chúc</th></tr></thead><tbody>' +
+                list.map(function (it) {
+                  var m = META[it.loai] || META.sinh_nhat;
+                  return '<tr><td><strong>' + esc(fmtDate(it.ngay)) + '</strong>' + (it.ngay === d.today ? ' <span class="hub-badge hub-badge-new">Hôm nay</span>' : '') + '</td>' +
+                    '<td>' + m.ico + ' ' + esc(m.label) + '</td>' +
+                    '<td><strong>' + esc(it.ten) + '</strong> <small class="hub-sub">(' + esc(it.ma) + ')</small></td>' +
+                    '<td>' + esc(it.pb || '—') + '</td>' +
+                    '<td>' + esc(it.detail) + '</td>' +
+                    '<td>' + esc(it.wishes || 0) + '</td></tr>';
+                }).join('') + '</tbody></table></div>'
+              : '<div class="hub-state">Không có cột mốc nào trong khoảng thời gian đã chọn.</div>') +
+            '</div>' +
+          '</div>';
+
+        body.querySelectorAll('[data-ms-range]').forEach(function (b) {
+          b.addEventListener('click', function () { range = b.dataset.msRange; renderOverview(); });
+        });
+        body.querySelector('#ms-ov-pb').addEventListener('change', function (e) { pb = e.target.value; renderOverview(); });
+        body.querySelector('#ms-ov-loai').addEventListener('change', function (e) { loai = e.target.value; renderOverview(); });
+        body.querySelector('#ms-ov-run').addEventListener('click', function () {
+          var btn = this; btn.disabled = true; btn.textContent = 'Đang quét…';
+          req('/api/qt/hub/milestones/run-now', 'POST', {})
+            .then(function (r) { toast('Đã tạo ' + (r.created || 0) + ' thẻ chúc mừng cho hôm nay.', 'success'); renderOverview(); })
+            .catch(function () { toast('Không thể quét cột mốc.', 'error'); })
+            .finally(function () { btn.disabled = false; btn.textContent = 'Gửi chúc mừng hôm nay'; });
+        });
+      }).catch(function () { body.innerHTML = '<div class="hub-state">Không tải được bảng tổng hợp cột mốc.</div>'; });
+    }
+
+    function renderConfig() {
+      body.innerHTML = '<div class="card card-pad"><p class="hub-sub">Đang tải cấu hình…</p></div>';
+      req('/api/qt/hub/milestones/config').then(function (d) {
+        var c = d.config || { sinh_nhat: true, ky_niem: true, nhan_su_moi: true, gio: 8, phut: 30, an_sn: [] };
+        body.innerHTML =
+          '<div class="card card-pad hub-stack">' +
+            '<label class="hub-switch"><span><strong>Chúc mừng Sinh nhật</strong><br><small class="hub-sub">Tự tạo thẻ chúc mừng khi đến ngày sinh trong hồ sơ nhân sự.</small></span><input type="checkbox" id="ms-sn"' + (c.sinh_nhat ? ' checked' : '') + '></label>' +
+            '<label class="hub-switch"><span><strong>Kỷ niệm ngày gắn bó (1 năm, 2 năm, ...)</strong><br><small class="hub-sub">Tính từ ngày vào làm chính thức của nhân sự.</small></span><input type="checkbox" id="ms-kn"' + (c.ky_niem ? ' checked' : '') + '></label>' +
+            '<label class="hub-switch"><span><strong>Chào đón nhân sự mới</strong><br><small class="hub-sub">Hiển thị thẻ chào mừng nhân sự gia nhập trong 3 ngày đầu.</small></span><input type="checkbox" id="ms-new"' + (c.nhan_su_moi ? ' checked' : '') + '></label>' +
+            '<div class="hub-row">' +
+              '<div class="hub-field" style="width:120px"><label class="hub-label">Giờ gửi (VN)</label><input class="hub-input" type="number" id="ms-gio" min="0" max="23" value="' + esc(c.gio) + '"></div>' +
+              '<div class="hub-field" style="width:120px"><label class="hub-label">Phút</label><input class="hub-input" type="number" id="ms-phut" min="0" max="59" value="' + esc(c.phut) + '"></div>' +
+            '</div>' +
+            '<div class="hub-field"><label class="hub-label">Danh sách Mã NV ẩn sinh nhật (cách nhau bởi dấu phẩy)</label><input class="hub-input" id="ms-an" value="' + esc((c.an_sn || []).join(', ')) + '" placeholder="VD: AB005, AB012"></div>' +
+            '<div class="hub-row"><button type="button" class="btn btn-primary" id="ms-save">Lưu cấu hình</button></div>' +
+          '</div>';
+        body.querySelector('#ms-save').addEventListener('click', function () {
+          var btn = this; btn.disabled = true;
+          req('/api/qt/hub/milestones/config', 'POST', {
+            sinh_nhat: body.querySelector('#ms-sn').checked,
+            ky_niem: body.querySelector('#ms-kn').checked,
+            nhan_su_moi: body.querySelector('#ms-new').checked,
+            gio: parseInt(body.querySelector('#ms-gio').value, 10) || 8,
+            phut: parseInt(body.querySelector('#ms-phut').value, 10) || 30,
+            an_sn: body.querySelector('#ms-an').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean)
+          }).then(function () { toast('Đã lưu cấu hình Cột mốc.', 'success'); })
+            .catch(function () { toast('Không lưu được cấu hình.', 'error'); })
+            .finally(function () { btn.disabled = false; });
+        });
+      }).catch(function () { body.innerHTML = '<div class="hub-state">Không tải được cấu hình cột mốc.</div>'; });
+    }
+
+    box.querySelector('.hub-tabs').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-msa-tab]');
+      if (!t) return;
+      box.querySelectorAll('[data-msa-tab]').forEach(function (x) { x.classList.toggle('is-active', x === t); });
+      if (t.dataset.msaTab === 'overview') renderOverview(); else renderConfig();
+    });
+    renderOverview();
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (wishView) closeWish(); else if (admin) closeAdmin(); else if (employee) closeEmployeeView(); } });
+
   hub.modules.milestones = { mountHomeBanner: mountHomeBanner, openEmployeeView: openEmployeeView, closeEmployeeView: closeEmployeeView, openAdminView: openAdminView };
 })();
