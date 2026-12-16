@@ -69,13 +69,18 @@
   }
 
   function filterRow(label, key, values) {
-    var sel = state[key];
-    var list = [{ v: '', t: 'Tất cả' }].concat((Array.isArray(values) ? values : []).map(function (v) { return { v: String(v), t: String(v) }; }));
-    if (list.length <= 2) return '';
-    return '<div class="hub-filter-row"><span class="hub-filter-label">' + label + '</span><div class="hub-chips">' +
-      list.map(function (it) {
-        return '<button type="button" class="hub-chip' + (sel === it.v ? ' is-active' : '') + '" data-filter="' + key + '" data-value="' + esc(it.v) + '">' + esc(it.t) + '</button>';
-      }).join('') + '</div></div>';
+    var arr = Array.isArray(values) ? values : [];
+    if (!arr.length) return '';
+    var sel = state[key] || '';
+    return '<label class="hub-filter-select">' +
+      '<span class="hub-filter-label">' + esc(label) + '</span>' +
+      '<select class="hub-select" data-filter-select="' + esc(key) + '">' +
+        '<option value="">Tất cả ' + esc(label.toLowerCase()) + ' (' + arr.length + ')</option>' +
+        arr.map(function (v) {
+          return '<option value="' + esc(v) + '"' + (sel === String(v) ? ' selected' : '') + '>' + esc(v) + '</option>';
+        }).join('') +
+      '</select>' +
+    '</label>';
   }
 
   function renderListShell() {
@@ -99,7 +104,11 @@
     if (!root || state.selected || !state.data) return;
     var f = state.data.filters || {}, counts = state.data.counts || {}, list = Array.isArray(state.data.list) ? state.data.list : [];
     var fEl = root.querySelector('.hub-filters');
-    if (fEl) fEl.innerHTML = filterRow('Phòng ban', 'pb', f.pb) + filterRow('Khối', 'khoi', f.khoi) + filterRow('Công ty', 'cty', f.cty);
+    if (fEl) fEl.innerHTML = '<div class="hub-filters-grid">' +
+      filterRow('Phòng ban', 'pb', f.pb) +
+      filterRow('Khối', 'khoi', f.khoi) +
+      ((f.cty && f.cty.length > 1) ? filterRow('Công ty', 'cty', f.cty) : '') +
+    '</div>';
     var sEl = root.querySelector('.hub-stats');
     if (sEl) {
       sEl.innerHTML = [['total', 'Tổng'], ['lam', 'Đang làm'], ['nghi', 'Nghỉ phép'], ['khac', 'Chưa chấm công']].map(function (x) {
@@ -143,6 +152,13 @@
     root = hub.mountInline('directory', '');
     if (!root) return;
     renderListShell();
+    root.addEventListener('change', function (e) {
+      var sel = e.target.closest('[data-filter-select]');
+      if (sel) {
+        state[sel.dataset.filterSelect] = sel.value;
+        load();
+      }
+    });
     root.addEventListener('input', function (e) {
       if (e.target.matches('.hub-search input')) {
         state.q = e.target.value;
