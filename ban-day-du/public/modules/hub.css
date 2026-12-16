@@ -882,9 +882,29 @@
   background: var(--alpha-orange-soft, #FDECE1);
 }
 
+.hub-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.hub-filter-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hub-filter-select .hub-filter-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mmut, var(--text-muted, #665D54));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 10px;
 }
 
