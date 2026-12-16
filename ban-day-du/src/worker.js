@@ -6,6 +6,10 @@
    Giờ chấm lấy theo đồng hồ máy chủ (không tin giờ điện thoại). Hiển thị theo giờ Việt Nam (UTC+7). */
 import qrcode from './qrcode.mjs';
 import APP_HTML from './app.html';
+import { handleHubApi } from './modules/hub-router.js';
+import { FEED_MIGRATE_V14 } from './modules/feed.js';
+import { MILESTONES_MIGRATE_V15, milestoneCron } from './modules/milestones.js';
+import { SURVEY_MIGRATE_V16 } from './modules/survey.js';
 import { ICON_PNG_B64, ICON_SVG, ALPHA_LOGO_URI } from './icon.js';
 import { DEMO, DEMO_PIN } from './demo-data.js';
 import { DEMO_HN } from './demo-hoinhap.js';
@@ -1112,6 +1116,18 @@ async function ensureSchema(db) {
     for (const sql of MIGRATE_V13) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; } }
     await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '13') ON CONFLICT(k) DO UPDATE SET v = '13'").run();
   }
+  if (sv < 14) {
+    for (const sql of FEED_MIGRATE_V14) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '14') ON CONFLICT(k) DO UPDATE SET v = '14'").run();
+  }
+  if (sv < 15) {
+    for (const sql of MILESTONES_MIGRATE_V15) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '15') ON CONFLICT(k) DO UPDATE SET v = '15'").run();
+  }
+  if (sv < 16) {
+    for (const sql of SURVEY_MIGRATE_V16) { try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) throw e; } }
+    await db.prepare("INSERT INTO cfg (k, v) VALUES ('schema_v', '16') ON CONFLICT(k) DO UPDATE SET v = '16'").run();
+  }
   schemaOk = true;
 }
 
@@ -1527,6 +1543,11 @@ async function api(req, env, url) {
   if (demo && cfg.demo_host !== '1') { await setCfg(db, { demo_host: '1' }); cfg = await getCfg(db); } // 16/11: hẹn giờ gửi báo cáo cần biết đây là máy chủ thử
   const isSetup = !!cfg.ql_pin;
   const sess = vai => demo && (vai === 'ql' || vai === 'tram') ? Promise.resolve({ vai, demo: true }) : session(db, req, vai); // bản thử: không cần mật khẩu quản lý / kích hoạt màn hình chung
+
+  if (p.startsWith('/api/hub/') || p.startsWith('/api/qt/hub/')) {
+    const response = await handleHubApi({ req, env, url, p, db, now, body, cfg, sess, qtUser, getCfg, setCfg, ensureSchema, isoVN, upMa, json, hsLite, tbHop, tbNguoiNhan, pushTo, later, randHex, demo, b64ToBytes });
+    if (response !== null) return response;
+  }
 
   /* ----- BẢN THỬ: API công khai cho Phần mềm quản lý nhân sự toàn diện (bản thử, chạy file trên máy người dùng) ----- */
   if (p.startsWith('/api/demo/')) {
@@ -3191,7 +3212,10 @@ function b64ToBytes(b64) { const s = atob(b64), a = new Uint8Array(s.length); fo
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY', 'permissions-policy': 'camera=(), microphone=(), geolocation=()' };
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(bcCron(env).catch(e => console.error('bcCron', e))); }, // 16/11: gửi báo cáo định kỳ (cron 15 phút/lần – wrangler.jsonc triggers)
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(bcCron(env).catch(e => console.error('bcCron', e)));
+    ctx.waitUntil(milestoneCron(env, { ensureSchema, getCfg, setCfg, isoVN, pushTo, upMa }).catch(e => console.error('milestoneCron', e)));
+  }, // 16/11: gửi báo cáo định kỳ + quét cột mốc chúc mừng (cron 15 phút/lần – wrangler.jsonc triggers)
   async fetch(req, env, ctx) {
     const url = new URL(req.url); req.ctx = ctx;
     const xfh = (req.headers.get('x-forwarded-host') || '').split(',')[0].trim();
@@ -3212,7 +3236,7 @@ export default {
       if (url.pathname === '/alpha-theme.css') return new Response(ALPHA_THEME_CSS, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' } });
       if (url.pathname === '/alpha-ux.js') return new Response(ALPHA_UX_JS, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
       if (/^\/huong-dan\/?$/.test(url.pathname)) return new Response(HUONG_DAN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' } });
-      if ((url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
+      if ((url.pathname.startsWith('/modules/') || url.pathname.startsWith('/hd-img/') || url.pathname === '/chung-nhan-bg.jpg') && env.ASSETS) return env.ASSETS.fetch(req);
       if (/^\/phan-mem\/?$/.test(url.pathname) && isDemo(env, url)) return new Response(HRM_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
       // 13/11/2026: trang quản trị của đơn vị = Phần mềm quản lý nhân sự toàn diện chạy ngay trên máy chủ này, dữ liệu lưu trên máy chủ (bản thử: chuyển sang /phan-mem dùng dữ liệu mẫu)
       if (/^\/quan-tri\/?$/.test(url.pathname)) {
@@ -3220,7 +3244,8 @@ export default {
         const sv = '<script>window.QTT_SV=' + JSON.stringify({ v: VER, api: '/api/qt/' }) + ';window.QTT_BR=' + brJs(await brCfg(env)) + ';</script>';
         const qtHtml = HRM_HTML
           .replace(/<head([^>]*)>/i, m => m + sv)
-          .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n</body>\n</html>');
+          .replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-1">\n</head>')
+          .replace(/<\/body>\s*<\/html>\s*$/i, '<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n<script defer src="/modules/hub-loader.js?v=' + VER + '-1"></script>\n</body>\n</html>');
         return withMay(new Response(qtHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...SEC } }));
       }
       if (/^\/og-(ql|nv)\.jpg$/.test(url.pathname) && isDemo(env, url)) return new Response(b64ToBytes(url.pathname === '/og-ql.jpg' ? OG_QL_B64 : OG_NV_B64), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'max-age=86400' } });
@@ -3230,6 +3255,7 @@ export default {
       if (!route) return new Response('Không có trang này', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       let html = APP_HTML.replace('{{ROUTE}}', route).replace(/{{VER}}/g, VER);
       html = html.replace('</head>', '<link rel="stylesheet" href="/alpha-theme.css?v=' + VER + '-6">\n<script src="/alpha-ux.js?v=' + VER + '-6"></script>\n</head>');
+      if (route === 'nv') html = html.replace('</head>', '<link rel="stylesheet" href="/modules/hub.css?v=' + VER + '-1">\n<script defer src="/modules/hub-loader.js?v=' + VER + '-1"></script>\n</head>');
       if (!isDemo(env, url)) { const c = await brCfg(env), nm = (c.br_ten || c.ten_cty || '').slice(0, 40), lg = /^data:image\/(png|webp|jpeg|svg\+xml);base64,/.exec(c.br_logo || ''); if (nm) html = html.replace('<title>Chấm công</title>', '<title>' + htmlEsc(nm) + '</title>').replace('content="Chấm công">', 'content="' + htmlEsc(nm.slice(0, 24)) + '">'); if (lg) { const ext = lg[1] === 'jpeg' ? 'jpg' : lg[1] === 'svg+xml' ? 'svg' : lg[1]; html = html.replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', '<link rel="icon" href="/logo.' + ext + '">'); } html = html.replace('</head>', '<script>window.QTT_BR=' + brJs(c) + ';</script>\n</head>'); } // 16/11/2026: thương hiệu riêng
       // 08/11: thẻ chia sẻ (tiêu đề + ảnh) khi dán link bản chạy thử lên Facebook/Zalo – chỉ ở bản thử, máy chủ của công ty không có
       if (isDemo(env, url) && (route === 'ql' || route === 'nv')) {
