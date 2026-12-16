@@ -1,0 +1,17 @@
+{
+  "hrm_url": "https://hr.alphabooks.vn",
+  "sync_key": "QTT-8DCCFB23D7A6A1A090A09B4C",
+  "interval_seconds": 300,
+  "initial_days_back": 7,
+  "machines": [
+    {
+      "name": "May MCC Kho HN",
+      "ip": "192.168.1.201",
+      "port": 4370,
+      "password": 0,
+      "timeout": 15,
+      "force_udp": false,
+      "auto_in_out": true
+    }
+  ]
+}
