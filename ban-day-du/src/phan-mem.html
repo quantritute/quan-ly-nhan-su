@@ -7899,6 +7899,23 @@ if (typeof module !== 'undefined') module.exports = XW;
     return h + '</div>';
   }
   ACTS['acc-new'] = function (a, id) { var u = unitById(a.getAttribute('data-u')), e = u && nvIndex(u)[id]; if (e && !accBlocked(u, id)) anvPwBox(u, e, id, true); };
+  function orgRelOf(u, id, R) {
+    var mat = HR.maternitySet(u.data, R);
+    var live = (u.data.NV || []).filter(function (x) { return x['Mã NV'] && HR.staffState(x, R, mat) !== 'left'; }), ids = {};
+    live.forEach(function (x) { ids[x['Mã NV']] = x; });
+    var head = {}; (u.data.PB || []).forEach(function (x) { var m = x['Mã NV trưởng bộ phận']; if (x['Tên phòng ban'] && m && ids[m]) head[x['Tên phòng ban']] = m; });
+    var gd = (live.filter(function (x) { return /^giám đốc/i.test(String(x['Chức vụ'] || '').trim()); })[0] || {})['Mã NV'] || head[Object.keys(head).filter(function (k) { return /giám đốc/i.test(k); })[0]] || '';
+    function qlOf(emp) {
+      if (!emp) return '';
+      var eid = emp['Mã NV'], pb = emp['Phòng ban'] || '', hp = head[pb];
+      var pbc = typeof pbOn === 'function' && pbOn() && pbAncG(pb).length ? pbDuyetChain({}, head, ids, gd, eid, pb) : null;
+      var q = pbc ? (pbc.l[0] || '') : (hp && hp !== eid ? hp : (gd && gd !== eid ? gd : ''));
+      return q && q !== eid && ids[q] ? q : '';
+    }
+    var qlId = qlOf(ids[id]);
+    var reports = live.filter(function (x) { return x['Mã NV'] !== id && qlOf(x) === id; });
+    return { ql: qlId ? ids[qlId] : null, reports: reports };
+  }
   function drawProfile(u, id, tab) {
     try {
     var R = refDate(), r = HR.dnum(R), d = u.data, e = nvIndex(u)[id], box = $('.drawer', drawer); drawer._tab = tab; drawer._u = u; drawer._id = id; box.className = 'drawer' + (isMulti() ? ' ubm ub-' + u.id : '');
@@ -7914,9 +7931,19 @@ if (typeof module !== 'undefined') module.exports = XW;
     if (tab === 'info') {
       var miss = missingOf(e);
       h += miss.length ? '<div class="notice warn">' + ic('info') + '<div><b>Hồ sơ còn thiếu ' + miss.length + '/' + NEED.length + ' thông tin:</b> ' + esc(miss.join(', ')) + '.<div class="link-row" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-act="nv-edit" data-u="' + u.id + '" data-id="' + esc(id) + '">Bổ sung ngay</button></div></div></div>' : '<div class="notice">' + ic('check') + '<div>Hồ sơ đủ ' + NEED.length + ' thông tin cơ bản (cần cho hợp đồng, BHXH, trả lương).</div></div>';
+      var rel = orgRelOf(u, id, R);
+      var qlHtml = rel.ql ? personLink(u, rel.ql['Mã NV'], rel.ql['Họ và tên']) + ' <span class="faint">(' + esc(rel.ql['Chức danh công việc'] || rel.ql['Chức vụ'] || rel.ql['Phòng ban'] || rel.ql['Mã NV']) + ')</span>' : '<span class="faint">—</span>';
+      var repHtml = rel.reports.length
+        ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + rel.reports.map(function (x) {
+            return '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px">' +
+              personLink(u, x['Mã NV'], x['Họ và tên']) +
+              (x['Chức danh công việc'] || x['Chức vụ'] ? '<span class="faint">· ' + esc(x['Chức danh công việc'] || x['Chức vụ']) + '</span>' : '') +
+              '</span>';
+          }).join('') + '</div>'
+        : '<span class="faint">— (không quản lý trực tiếp nhân sự nào)</span>';
       h += '<div class="dr-sec"><h4>Thông tin cá nhân</h4><dl class="kv2">' + kvRows(Object.assign({}, e, hvVals(u, e['Mã NV'])), [['Mã NV'], ['Họ và tên'], ['Giới tính'], ['Ngày sinh'], ['Dân tộc'], ['Quê quán'], ['Địa chỉ thường trú'], ['Chỗ ở hiện tại'], ['Số điện thoại'], ['Email công ty'], ['Trình độ'], ['Trường ĐH/CĐ'], ['Ngành học'], ['Năm tốt nghiệp'], ['Tình trạng hôn nhân'], ['Số người phụ thuộc']]) + '</dl></div>' +
         '<div class="dr-sec"><h4>Giấy tờ, bảo hiểm, ngân hàng <button class="btn btn-sm" data-sens style="margin-left:8px">' + (S.showSens ? 'Ẩn số' : 'Hiện số') + '</button></h4><dl class="kv2">' + kvRows(e, [['Số CCCD/Mã số thuế', 'Số CCCD / MST', 1], ['Ngày cấp CCCD'], ['Số sổ BHXH', 'Số sổ BHXH', 1], ['Ngân hàng'], ['Số tài khoản', 'Số tài khoản', 1]]) + '</dl></div>' +
-        '<div class="dr-sec"><h4>Công việc</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + accSecHtml(u, e, id, st);
+        '<div class="dr-sec"><h4>Công việc &amp; Quản lý</h4><dl class="kv2">' + kvRows(e, [['Phòng ban'], ['Chức vụ'], ['Chức danh công việc']]) + '<dt>Quản lý trực tiếp</dt><dd>' + qlHtml + '</dd><dt>Nhân sự trực thuộc' + (rel.reports.length ? ' (' + rel.reports.length + ')' : '') + '</dt><dd>' + repHtml + '</dd><dt>Kiêm nhiệm</dt><dd class="kn-dd">' + knProfileHtml(u, id) + '</dd>' + kvRows(e, [['Tổ/Ca'], ['Ngày vào làm'], ['Trạng thái', 'Trạng thái (theo file)'], ['Ngày nghỉ việc']]) + '<dt>Thâm niên</dt><dd>' + (seniority(e, R) === '' ? '<span class="faint">— (chưa có ngày vào làm)</span>' : String(seniority(e, R)).replace('.', ',') + ' năm') + '</dd><dt>Hợp đồng hiện tại</dt><dd>' + (cur ? esc(cur['Loại hợp đồng'] + ' · ' + HRR.contractState(cur, r) + (cur['Ngày hết hạn'] ? ' · hết hạn ' + vn(cur['Ngày hết hạn']) : '')) : '<span class="faint">—</span>') + '</dd><dt>Lương cơ bản hiện tại</dt><dd>' + (function () { var s = HRR.salaryAt(id, r, byHd, byLs); return s ? fmtInt(s.amount) + ' <span class="faint">(' + esc(s.src) + ')</span>' : '—'; })() + '</dd></dl></div>' + accSecHtml(u, e, id, st);
     } else if (tab === 'ct') {
       h += dcTabHtml(u, e, id);
     } else if (tab === 'time') {
@@ -9798,15 +9825,42 @@ if (f.view === 'cv') {
     };
   };
 
+  function nvMatch(e, qRaw) {
+    var qTrim = String(qRaw || '').trim();
+    if (!qTrim) return true;
+    var qLow = qTrim.normalize ? qTrim.normalize('NFC').toLowerCase() : qTrim.toLowerCase();
+    var qNorm = norm(qTrim);
+    if (!qNorm && !qLow) return true;
+    var hasAcc = qLow !== qNorm;
+    var tenRaw = String(e['Họ và tên'] || e['Họ tên'] || '');
+    var tenLow = tenRaw.normalize ? tenRaw.normalize('NFC').toLowerCase() : tenRaw.toLowerCase();
+    if (hasAcc) {
+      var toksLow = qLow.split(/\s+/).filter(Boolean);
+      var nameWords = tenLow.split(/\s+/).filter(Boolean);
+      return toksLow.every(function (t) { return nameWords.some(function (w) { return w.indexOf(t) === 0; }); });
+    }
+    var toksNorm = qNorm.split(/\s+/).filter(Boolean);
+    var ma = norm(e['Mã NV'] || '');
+    var sdt = norm(e['Số điện thoại'] || '');
+    if (toksNorm.length === 1 && (ma.indexOf(qNorm) >= 0 || sdt.indexOf(qNorm) >= 0)) return true;
+    var em = norm(e['Email công ty'] || '');
+    if (em) {
+      if ((qNorm.indexOf('@') >= 0 || qNorm.indexOf('.') >= 0) && em.indexOf(qNorm) >= 0) return true;
+      var emParts = em.split(/[^a-z0-9]+/).filter(Boolean);
+      if (toksNorm.every(function (t) { return emParts.some(function (p) { return p.indexOf(t) === 0; }); })) return true;
+    }
+    var nameWordsNorm = norm(tenRaw).split(/\s+/).filter(Boolean);
+    return toksNorm.every(function (t) { return nameWordsNorm.some(function (w) { return w.indexOf(t) === 0; }); });
+  }
   BINDS.nv = function () {
     if (!$('#nArea')) return;
     function refresh() {
-      var f = PS.nv2, q = norm(f.q), R = refDate(), cfgD = cfg().contractDays;
+      var f = PS.nv2, R = refDate(), cfgD = cfg().contractDays;
       var rows = nvRows().filter(function (x) {
         var e = x.e; if (!tabHit(f.tab, x)) return false;
         if (f.kh && ccKhoi(x.u, e['Phòng ban']) !== f.kh) return false; if (f.dept && !pbIs(e['Phòng ban'], f.dept)) return false; if (f.cv && e['Chức vụ'] !== f.cv) return false;
         if (f.hd) { var t = x.cur && x.curState === 'Đang hiệu lực' ? x.cur['Loại hợp đồng'] : ''; if (f.hd === 'tv' && !HRR.isProb(t)) return false; if (f.hd === 'xd' && !HRR.isFixed(t)) return false; if (f.hd === 'kxd' && !/không xác định/i.test(t)) return false; if (f.hd === 'none' && t) return false; }
-        if (q && norm(e['Mã NV'] + ' ' + e['Họ và tên'] + ' ' + e['Số điện thoại'] + ' ' + e['Email công ty'] + ' ' + e['Chức danh công việc']).indexOf(q) < 0) return false;
+        if (f.q && !nvMatch(e, f.q)) return false;
         return true;
       });
       var pick = nvPick(), DEFS = nvColDefs(R, cfgD), byId = {}; DEFS.forEach(function (d) { byId[d.id] = d; });
